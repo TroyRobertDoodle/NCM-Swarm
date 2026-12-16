@@ -1,4 +1,5 @@
-# NCM-SwarmWhy I Started This Research
+# NCM-Swarm
+Why I Started This Research
 
 I originally began researching NCM Swarm to investigate whether smaller AI models could collectively accomplish computationally demanding tasks more efficiently than larger, resource-intensive language models.
 
