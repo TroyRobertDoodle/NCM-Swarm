@@ -22,7 +22,7 @@ Reviewed: git `981a3a0` (TroyRobertDoodle/NCM-Swarm, the NCM-Lab ZIP as delivere
 | GPU | none. `nvidia-smi` absent, `torch.cuda.is_available()` False |
 | Archive machine (for contrast) | Python 3.12.16, torch 2.15.0+cpu, Linux-6.18.64, 4 threads |
 
-Assets: `python -m lab fetch` downloaded the pinned checkpoint and dataset, and `python -m lab check` passed (all SHA-256 values in `checksums.txt`). Fetching needed huggingface.co and its CDN hosts. A personal cloud environment `ncm-swarm` was created that allows only those hosts and the PyTorch CPU wheel host.
+Assets: `python -m lab fetch` downloaded the pinned checkpoint and dataset, and `python -m lab check` passed (all SHA-256 values in `checksums.txt`). Fetching needed huggingface.co and its CDN hosts. Network access in the review container was limited to those hosts and the PyTorch CPU wheel host.
 
 ## Commands run
 
