@@ -1,0 +1,35 @@
+diff --git a/lab/engine.py b/lab/engine.py
+index 80e6631..29fda9f 100644
+--- a/lab/engine.py
++++ b/lab/engine.py
+@@ -94,10 +94,12 @@ class Engine:
+         g=torch.stack(perturb).to(self.device)
+         for k,L in enumerate(LEVELS):
+             logits=l0 if k==0 else self.expand(z,k,kv)
+-            scaled=logits.float()/temps+noise*g[:,k,:L]
+-            probs=scaled.softmax(-1)
+-            indicator=(scaled.argmax(-1,keepdim=True)==torch.arange(16,device=self.device)).float()
+-            probs=torch.where(hard,indicator,probs)
+-            emb=probs @ self.vq.embeddings[k].weight.float()
++            # As in the vendor's _soft_code_embedding: FP32 even under BF16 autocast.
++            with torch.autocast(self.device.type,enabled=False):
++                scaled=logits.float()/temps+noise*g[:,k,:L]
++                probs=scaled.softmax(-1)
++                indicator=(scaled.argmax(-1,keepdim=True)==torch.arange(16,device=self.device)).float()
++                probs=torch.where(hard,indicator,probs)
++                emb=probs @ self.vq.embeddings[k].weight.float()
+             z,_=self.vq.get_next_autoregressive_input(k,z,emb)
+         return z
+diff --git a/tests/test_review.py b/tests/test_review.py
+index 5795248..5a3d95d 100644
+--- a/tests/test_review.py
++++ b/tests/test_review.py
+@@ -342,7 +342,7 @@ class Engine(unittest.TestCase):
+         _, _, seen = self.latents(True)
+         self.assertEqual(seen['vendor'], {self.torch.float32})
+ 
+-    @unittest.expectedFailure  # Finding M1. patches/0001-extended-fp32-soft-embedding.patch fixes it.
++    # Finding M1: regression test for the FP32 soft code embedding under BF16 autocast.
+     def test_extended_soft_embedding_is_fp32_under_bf16(self):
+         a, b, seen = self.latents(True)
+         self.assertEqual(seen['engine'], {self.torch.float32})
