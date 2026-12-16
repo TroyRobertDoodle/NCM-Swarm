@@ -1,105 +1,106 @@
 # NCM-Swarm
-Why I Started This Research
 
-I originally began researching NCM Swarm to investigate whether smaller AI models could collectively accomplish computationally demanding tasks more efficiently than larger, resource-intensive language models.
+**An experimental research build, not a validated result.** NCM-Swarm investigates whether several diverse, verified candidate answers from a small model, produced adaptively and only when needed, can beat a single fixed-budget pass. The only task tested so far is hard Sudoku. Please read [What this does not show](#what-this-does-not-show) before citing anything here.
 
-My initial objective was to accelerate long-document summarization by distributing 512-token segments across parallel NCM instances and using a smaller language model to synthesize their outputs.
+- Source code download (ZIP): <https://github.com/TroyRobertDoodle/NCM-Swarm/archive/refs/heads/main.zip>
+- Technical reference (commands, API, benchmark details): [NCM_LAB.md](NCM_LAB.md)
+- Research brief and history: [docs/RESEARCH.md](docs/RESEARCH.md)
+- Independent CPU reproduction review: [docs/CLAUDE_REVIEW.md](docs/CLAUDE_REVIEW.md)
+- Shared work log: [docs/HANDOFF.md](docs/HANDOFF.md)
 
-This concept evolved into Adaptive Parallel Concept Reasoning (APCR), an architecture that dynamically allocates computational resources according to problem difficulty.
+## Motivation
 
-My broader goal is to explore whether improvements in AI intelligence and efficiency can be achieved through architectural innovation rather than relying exclusively on increasing model size, hardware requirements, and computational expenditure.
+I started this to ask whether smaller models could do computationally demanding work more efficiently than large, resource-heavy language models. The first idea was to split a long document into 512-token segments, run them in parallel across small [NCM](https://github.com/HazyResearch/ncm) workers, and have a small language model write the combined result. That document use case has **not** been built or tested in this repository. The released Sudoku checkpoint cannot summarize text.
 
-Sudoku serves as the initial controlled environment for validating this hypothesis before expanding into more complex reasoning and real-world applications.
-NCM-Swarm | APCR
+What is tested is the narrower question underneath it: does adaptive compute, with independent verification, improve accuracy at a useful latency? Sudoku is the first environment because its answers can be checked exactly, so any accepted answer is known to be right or wrong.
 
-Adaptive Parallel Concept Reasoning (APCR)
+## APCR: a proposed name, not an established architecture
 
-Research Motivation
+**Adaptive Parallel Concept Reasoning (APCR)** is my working name for the approach implemented here. It is a proposal. Nothing in this repository shows that APCR is new or better than existing methods. Test-time augmentation, parallel sampling and early stopping are established ideas, and the research brief says the specific allocation strategy needs controlled ablations before any novelty claim. The word APCR is used in this README only. The code, protocol and evidence use the labels below.
 
-Modern AI reasoning systems often rely on increasingly large models and computationally expensive inference processes. This research investigates whether intelligent computational allocation, parallel concept generation, and independent verification can improve reasoning efficiency without proportionally increasing model size or computational requirements.
+## Method
 
-The central hypothesis is that smaller models, operating through an adaptive reasoning architecture, may achieve greater reliability and computational efficiency than conventional fixed-budget inference.
+1. Check the input, then run one full-depth NCM prediction.
+2. Verify it against the rules (separators, clues, rows, columns, boxes). The reference answer is never used for generation, verification or selection.
+3. If it fails, retry in growing batches of reversible views (digit relabeling, row/column/band/stack permutations, transposition). Each view is undone before verification. The total number of candidates is limited by a `cap`.
+4. Accept the first verified answer. If none passes within the cap, return no answer and report an **abstention**.
 
-APCR explores an alternative path toward scalable artificial intelligence, emphasizing architectural efficiency rather than brute-force computational expansion.
+Three policies are measured and kept separate:
 
-Architecture
+| Label | What it is |
+|---|---|
+| **Adaptive neural** | The NCM procedure above. No symbolic search. |
+| **Hybrid** | Neural attempts plus two bounded symbolic repairs (64 assignments each) on failure. |
+| **Classical** | Fixed-order bounded search (256 assignments). No neural model. |
 
-APCR dynamically allocates computational resources rather than applying a fixed inference budget to every problem.
+An **incorrect accept** is an answer that passed verification but differs from the reference. There were none in any run.
 
-1. Generate an initial prediction.
-2. Evaluate the prediction against verification criteria.
-3. Generate parallel alternative predictions for unresolved problems.
-4. Verify candidate solutions.
-5. Accept verified solutions or abstain when the computational budget is exhausted.
+## Results so far
 
-Features
+These are regression replays of boards that were scored in earlier studies, on CPU. They are not a fresh evaluation.
 
-* Adaptive parallel inference.
-* Dynamic computational allocation.
-* Candidate verification and early termination.
-* CPU and GPU inference support.
-* Local web interface.
-* Reproducible benchmarks.
-* Experimental evidence and audit trails.
+| Policy | Boards | Reference matches | Abstentions | Incorrect accepts | Mean | p95 |
+|---|---:|---:|---:|---:|---:|---:|
+| Adaptive neural, cap 33 | 320 | 316 (98.75%) | 4 | 0 | 339.7 ms | 748.2 ms |
+| Classical, 256 assignments | 320 | 314 (98.1%) | 6 | 0 | 0.53 ms | 1.05 ms |
+| Hybrid, cap 129 | 128 | 127 | 1 | 0 | 505.3 ms | 1091.5 ms |
 
-Installation
+- **Read the classical row first.** A simple bounded search solves nearly the same boards in under a millisecond. On this task the neural model buys two more boards at a very large latency cost, so these numbers alone do not support a neural-efficiency claim.
+- The hybrid set is a different 128-board set. It cannot be compared with the neural row.
+- Latency is hardware dependent. A second Linux CPU container reproduced every decision exactly ([review](docs/CLAUDE_REVIEW.md)) and ran about 1.6x faster. That gap is hardware and library version, not policy.
+- Raw evidence is in [evidence/](evidence/), the original three studies are in [history/](history/), and `python audit.py` checks the bundled evidence without downloading a model.
 
-Windows
+## What this does not show
 
-1. Install Python 3.12.
-2. Download and extract the NCM Lab source files.
-3. Open the extracted project folder.
-4. Run start_cpu.bat.
-5. Allow dependencies and model assets to download.
-6. Open http://127.0.0.1:8765 in your browser.
+- **No held-out evaluation.** Every board comes from one public dataset and was scored in earlier studies. The earlier warmups used board 0, which is inside the pooled split. A new external distribution is untested.
+- **No GPU validation.** The CUDA path exists but has never been run on a GPU. Earlier GPU speed figures were extrapolations and should be ignored.
+- **No Windows validation.** `start_cpu.bat` has never been run on Windows. Results were produced on Linux.
+- **No LLM comparison.** There is no measured comparison with a general-purpose language model, with or without a verifier.
+- **No evidence of general reasoning.** One narrow, exactly verifiable task says nothing about open-ended reasoning, document summarization or real-world use.
+- **Known open issue (M1).** In BF16 runs at caps 97 and 129 the soft code embedding is computed in BF16, while upstream computes it in FP32. The decisions reported above use FP32 on CPU and are unaffected. A candidate fix is on the unmerged branch `exp/m1-fp32-soft-embedding`. Do not treat any BF16 result as valid before that is resolved and re-checked.
+- Other limitations from the review: `compare.py` stops at the first incorrect accept, CPU memory is not recorded, and `bench` assumes unique solutions (checked for the 640 boards used).
 
-Manual Installation
+## Install and run
 
+Download the source ZIP above and extract all of it, ideally to a short path. Needs 64-bit Python 3.12. The first run downloads PyTorch, Python packages and about 162 MB of pinned model and dataset files, checked against [checksums.txt](checksums.txt).
+
+**Windows (unverified):** double-click `start_cpu.bat`, then open <http://127.0.0.1:8765> once the server prints its address.
+
+**Manual (any OS):**
+
+```powershell
 python -m venv .venv
-$P = ".\.venv\Scripts\python.exe"
+$P = ".\.venv\Scripts\python.exe"        # Linux: .venv/bin/python
 & $P -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 & $P -m pip install -r requirements.txt
 & $P -m lab fetch
 & $P -m lab serve --device cpu
+```
 
-Running Experiments
+**Reproduce the CPU evidence:**
 
+```sh
 python -m lab check
-python -m unittest discover -s tests -v
+NCM_INTEGRATION=1 python -m unittest discover -s tests -v
 python audit.py
-python -m lab solve
 python -m lab bench --device cpu --cap 33 --out runs/cpu33
+python compare.py evidence/pooled33 runs/cpu33
+```
 
-Preliminary Research Results
+Each benchmark needs a new output directory. See [NCM_LAB.md](NCM_LAB.md) for every command, the hybrid and classical modes, the API and the GPU scripts.
 
-The bundled adaptive neural regression benchmark achieved:
+## Repository layout
 
-* 316/320 reference matches
-* 98.75% benchmark accuracy
-* 4 abstentions
-* 0 incorrectly accepted solutions
+`lab/` engine, policy, verifier, benchmark and server. `web/` dashboard. `tests/` unit, integration and review tests. `evidence/` raw CPU replays. `history/` the three original studies and split IDs. `vendor/ncm/` an unmodified snapshot of upstream NCM. `patches/` proposed fixes, not applied here. `docs/` research brief, review and work log.
 
-These results represent regression testing on previously scored problems, not independent held-out validation.
+## Attribution and licensing
 
-Research Objectives
+NCM is the work of its original researchers. This project builds on [HazyResearch/ncm](https://github.com/HazyResearch/ncm) (snapshot in `vendor/ncm/`, MIT license, copyright 2025 hermann kumbong, included unchanged). The pinned [checkpoint](https://huggingface.co/hazyresearch/ncm-checkpoints) and [dataset](https://huggingface.co/datasets/hazyresearch/ncm-datasets) are downloaded separately and are also listed as MIT on Hugging Face. See the [NCM paper](https://arxiv.org/abs/2610.14162).
 
-* Reduce computational requirements for AI reasoning.
-* Investigate parallel concept-level intelligence.
-* Reduce unnecessary model evaluations.
-* Improve reliability through independent verification.
-* Explore alternatives to conventional model scaling.
-* Investigate scalability across increasingly complex reasoning tasks.
+The code and documents in this repository outside `vendor/` are released under the MIT License, copyright (c) 2026 Troy Russell (see [LICENSE](LICENSE)). `vendor/ncm/` keeps its own upstream MIT license and copyright notice, and the downloaded checkpoint and dataset keep theirs.
 
-Attribution
+## Status
 
-APCR is an experimental orchestration architecture built upon HazyResearch/NCM. The underlying NCM model remains attributable to its original researchers.
+Experimental and under active development. The central hypothesis is unproven. Results should not be read as evidence of general-purpose reasoning superiority.
 
-Research Status
-
-Experimental — actively under development. The central hypothesis remains under investigation. Results should not be interpreted as evidence of general-purpose reasoning superiority.
-
-Author
-
-Troy Russell
-
-APCR — Adaptive Parallel Concept Reasoning
+Author: Troy Russell
