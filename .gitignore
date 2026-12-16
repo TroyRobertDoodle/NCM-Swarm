@@ -1,0 +1,10 @@
+.venv-cpu/
+dashboard.png
+.venv/
+artifacts/
+data/
+runs/
+__pycache__/
+*.pyc
+*.part
+.env

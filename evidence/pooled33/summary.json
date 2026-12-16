@@ -1,0 +1,26 @@
+{
+  "hardware": {
+    "python": "3.12.16",
+    "system": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "numpy": "2.5.5",
+    "device": "cpu",
+    "precision": "fp32",
+    "torch": "2.15.0+cpu",
+    "threads": 4,
+    "cuda": null,
+    "gpu": null
+  },
+  "mode": "neural",
+  "cap": 33,
+  "split": "pooled",
+  "n": 320,
+  "exact": 316,
+  "mismatches": 0,
+  "abstain": 4,
+  "mean_ms": 339.692736434381,
+  "max_ms": 4016.725241000131,
+  "mean_candidates": 2.0625,
+  "p50_ms": 206.39128400000573,
+  "p95_ms": 748.2244249500014,
+  "p99_ms": 3818.498779359927
+}

@@ -1,0 +1,22 @@
+{
+  "hardware": {
+    "python": "3.12.16",
+    "system": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "numpy": "2.5.5",
+    "device": "cpu",
+    "precision": "integer"
+  },
+  "mode": "classical",
+  "cap": 0,
+  "split": "pooled",
+  "n": 320,
+  "exact": 314,
+  "mismatches": 0,
+  "abstain": 6,
+  "mean_ms": 0.5295872531164036,
+  "max_ms": 4.110350999781076,
+  "mean_candidates": 0.0,
+  "p50_ms": 0.44255349985178327,
+  "p95_ms": 1.046727150355764,
+  "p99_ms": 1.2887996102199395
+}

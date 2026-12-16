@@ -1,0 +1,17 @@
+test_caps (test_lab.Tests.test_caps) ... ok
+test_classical (test_lab.Tests.test_classical) ... ok
+test_live_cpu (test_lab.Tests.test_live_cpu) ... ok
+test_splits (test_lab.Tests.test_splits) ... ok
+test_stop (test_lab.Tests.test_stop) ... ok
+test_symmetries (test_lab.Tests.test_symmetries) ... ok
+test_units (test_lab.Tests.test_units) ... ok
+test_validation (test_lab.Tests.test_validation) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 2.888s
+
+OK
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
