@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NCM Lab · Adaptive reasoning</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
+<body><header><div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path fill="#18534a" d="M1 1h8v26H1zM11 1h7v12h-7zM20 1h7v26h-7zM11 15h7v12h-7z"/></svg>NCM Lab</div><span id="chip">Connecting…</span></header>
+<main><div class="eyebrow">HARD SUDOKU &nbsp; / &nbsp; LOCAL INFERENCE</div><h1>Adaptive reasoning</h1>
+<p>Run one candidate, verify it, then retry in batches only when needed.</p>
+<div class="layout"><section class="panel">
+<div class="bar"><h2>Input board</h2><button id="next">Next example →</button></div>
+<div id="grid" aria-label="Sudoku board"></div>
+<div class="bar"><span class="legend"><b>●</b> Clue &nbsp; <b class="mint">●</b> Solution</span><button id="clear">Clear</button></div>
+<label for="board">Paste a puzzle</label><input id="board" spellcheck="false" autocomplete="off" placeholder="81 digits · use 0 or . for blanks">
+</section>
+<div class="right"><section class="panel">
+<div class="bar"><h2>Run settings</h2><span id="example"></span></div>
+<div class="options"><div><label for="mode">Method</label><select id="mode"><option value="neural">Adaptive NCM</option><option value="hybrid">NCM + repair</option><option value="classical">Classical search</option></select></div>
+<div><label for="cap">Candidate cap</label><select id="cap"><option>1</option><option>5</option><option>9</option><option>17</option><option selected>33</option><option>65</option><option>97</option><option>129</option></select></div></div>
+<p id="hint"></p><button id="go">Run inference <span>→</span></button></section>
+<section class="panel" id="trace"><div class="bar"><h2>Execution trace</h2><span id="status" role="status">Ready</span></div>
+<div class="metrics"><div><label>Elapsed</label><strong id="ms">—</strong></div><div><label>Candidates</label><strong id="count">—</strong></div><div><label>Stages</label><strong id="steps">—</strong></div></div>
+<div id="stages"></div>
+<div class="bar"><span id="verdict">Run a puzzle to see each stage.</span><button id="save" hidden>Save JSON ↓</button></div>
+</section></div></div>
+<footer>Exact verification checks all 27 units and the original clues. A valid completion does not establish uniqueness. Times exclude model loading and HTTP.</footer></main></body></html>
