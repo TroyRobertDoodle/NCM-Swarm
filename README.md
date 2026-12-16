@@ -97,7 +97,7 @@ Each benchmark needs a new output directory. See [NCM_LAB.md](NCM_LAB.md) for ev
 
 NCM is the work of its original researchers. This project builds on [HazyResearch/ncm](https://github.com/HazyResearch/ncm) (snapshot in `vendor/ncm/`, MIT license, copyright 2025 hermann kumbong, included unchanged). The pinned [checkpoint](https://huggingface.co/hazyresearch/ncm-checkpoints) and [dataset](https://huggingface.co/datasets/hazyresearch/ncm-datasets) are downloaded separately and are also listed as MIT on Hugging Face. See the [NCM paper](https://arxiv.org/abs/2610.14162).
 
-The code in this repository outside `vendor/` does not yet have its own license file. Until one is added, reuse of that code is not granted.
+The code and documents in this repository outside `vendor/` are released under the MIT License, copyright (c) 2026 TroyRobertDoodle (see [LICENSE](LICENSE)). `vendor/ncm/` keeps its own upstream MIT license and copyright notice, and the downloaded checkpoint and dataset keep theirs.
 
 ## Status
 
