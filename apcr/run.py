@@ -49,7 +49,7 @@ def load_tasks(src: dict) -> list[Task]:
         return lt(src)
     if src["source"] == "jsonl":
         from .domains.math import load_tasks as lt
-        return lt([json.loads(l) for l in Path(src["path"]).read_text("utf-8").splitlines() if l.strip()])
+        return lt([json.loads(l) for l in Path(src["path"]).expanduser().read_text("utf-8").splitlines() if l.strip()])
     if src["source"] in ("code_jsonl", "evalplus_jsonl"):
         from .domains.code import load_evalplus, load_tasks as lt
         rows = [json.loads(l) for l in Path(src["path"]).read_text("utf-8").splitlines() if l.strip()]
