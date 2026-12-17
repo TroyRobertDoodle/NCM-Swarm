@@ -1,7 +1,6 @@
-# Phase 3 evaluation protocol (DRAFT v1, not approved)
+# Phase 3 evaluation protocol (v2, FROZEN)
 
-**Status: proposed for approval. No held-out evaluation has been run and none may start until this document is approved.**
-Approval means: the author reads this file, edits any value he disagrees with, and replies "approved" with the commit hash of the final text. That hash becomes the protocol version.
+**Status: approved by the author on 2026-12-17 (message "Finalize Phase 2 and preregister Phase 3") with the amendments listed in section 14, then frozen. The frozen values live in `phase3/frozen/FREEZE.json`; the freeze tag is `phase3-freeze-v1`. Scoring starts only after `phase3/prereg_check.py` passes. Where section 14 conflicts with an earlier section, section 14 wins.**
 
 This is a scientific-validation protocol. Phases 1 and 2 were regression and numerical-equivalence checks only (see `docs/PHASE2_REPORT.md`). They showed that the shipped results reproduce; they did not show that the method generalizes.
 
@@ -111,20 +110,20 @@ Rules during evaluation:
 
 Primary metric: **exact-solve rate**, counting an abstention as a failure (a board counts as solved only if the accepted answer equals the reference). Secondary: abstention rate, incorrect-accept rate, candidates used, latency.
 
-Confirmatory family (Holm correction across C1 to C4, family-wise alpha 0.05, two-sided):
+Confirmatory criteria (Holm correction applies to the two hypothesis tests C2 and C4, family-wise alpha 0.05, two-sided; C1 and C3 are interval and count criteria, see section 14):
 
 | ID | Hypothesis | Test | **Success criterion (all must hold)** |
 |---|---|---|---|
-| C1 | N33 generalizes (Q1) | Wilson 95 % interval on Set A solve rate | lower bound >= 95.0 % and point estimate >= 97.0 % |
+| C1 | N33 generalizes (Q1) | Wilson 95 % interval on Set A solve rate | lower bound >= 95.0 % (amended, section 14) |
 | C2 | N33 beats C256 (Q2) | exact McNemar on paired Set A outcomes; paired bootstrap CI (10,000 resamples) on the difference | Holm-adjusted p < 0.05 **and** CI lower bound > 0. Otherwise the stated result is "no demonstrated advantage over the classical baseline". |
 | C3 | No wrong answers (Q3) | count | **0** incorrect accepts across every arm and set. Any nonzero count stops the analysis, is investigated, and blocks all claims until explained. |
 | C4 | Retry helps (Q4) | exact McNemar, N33 vs N1 on Set A | Holm-adjusted p < 0.05 and N33 solves more boards |
 
-Thresholds in C1 (95 % and 97 %) are proposals set below the Phase 1 point estimate of 98.75 % to leave room for sampling error and mild distribution shift. The approver may change them before freeze; they may not change after.
+The C1 threshold was validated by power analysis before freeze (section 14) and cannot change after freeze.
 
 Other reporting, descriptive only:
 - Wilson 95 % intervals for every solve rate; paired bootstrap CIs for rate differences.
-- Latency: medians and p95 with bootstrap CIs; paired Wilcoxon signed-rank for N33 vs C256 latency (expected to favor classical by orders of magnitude; reported without softening).
+- Latency: medians and p95 with bootstrap CIs; paired sign test and median paired difference with bootstrap CI for N33 vs C256 latency (expected to favor classical by orders of magnitude; reported without softening).
 - Accuracy-vs-budget curves (section 7) and per-stratum tables.
 - Set B reported with the label "training exposure unknown". Set P is not analyzed for inference.
 - Precision/hardware effects: decision-difference tables against the CPU FP32 reference, as in Phase 2.
@@ -156,3 +155,28 @@ Other reporting, descriptive only:
 3. Approve the arms in section 6, in particular including C-full as a ceiling.
 4. Decide whether to try to obtain the vendor training split for contamination check 5 before freeze.
 5. Confirm LLM comparison stays out of Phase 3.
+
+## 14. Amendments made before freeze (v2)
+
+These were made after the approval message and before any set was generated or any board scored. Every one is a clarification or a decision forced by validation; none was informed by held-out results (none existed).
+
+**A. Decisions recorded.**
+- Approved: M1 fidelity fix and LF fix merged in PR #2 (commit `e171108`); FP32 remains the reference precision; sets A = 2,000 fresh boards, B = 1,360 unused vendor boards, C = 320 symmetry-transformed boards; all arms in section 6; LLM comparison excluded.
+- **Vendor training split: checked and not available.** `hazyresearch/ncm-datasets` publishes only held-out boards for Sudoku (`puzzles.pickle` and `solutions.pickle` per difficulty, 2.21 MB total); the vendor repository contains no training data and no data generator. **Training-set contamination of Sets B, C and O is classified UNRESOLVED.** Set A is protected only against the shipped test boards. This is carried into every result table and conclusion.
+
+**B. Power validation (`phase3/power.py`, output `phase3/frozen/power.json`).** Inputs came only from already-used boards (316/320 neural, 314/320 classical, 5 and 3 discordant).
+- *C1 at n = 2,000:* power to pass is 1.00 at a true solve rate of 98.75 %, 0.999 at 98.0 %, 0.93 at 97.5 %, 0.54 at 97.0 %, 0.12 at 96.5 %, 0.01 at 96.0 %. The original second condition (point estimate >= 97 %) made C1 a coin flip at a true rate of 97 % and added no protection beyond the lower bound, because a lower bound >= 95 % at n = 2,000 already implies a point estimate of about 95.9 % or more. **It is dropped. C1 is now: Wilson 95 % lower bound >= 95.0 % on Set A.**
+- *C2 at n = 2,000 (discordant fraction 2.5 %):* power to detect a true difference of 1.5 points is 0.99 (alpha 0.05) and 0.98 (alpha 0.025); 1.0 point, 0.79 and 0.69; **0.6 point, 0.36 and 0.25**; 0.3 point, 0.11 and 0.07. The observed Phase 1 gap was 0.6 points. **C2 is therefore underpowered for gaps below about 1 point at the approved size.** The sample size stays at the approved 2,000 so that the approval is not silently changed; roughly 4,000 boards would be needed for 0.64 power at 0.6 points and about 8,000 for 0.9. A non-significant C2 will be reported as inconclusive ("no demonstrated advantage"), never as evidence of equivalence. If the author prefers a larger Set A, that must be decided before the freeze tag.
+- *C4:* power 1.00 at 2,000.
+
+**C. Test and family changes.** Holm correction covers C2 and C4 only (the two hypothesis tests). C1 and C3 are criteria on an interval and a count and are not adjusted. The latency comparison uses an exact paired sign test with a bootstrap CI on the median paired difference instead of a Wilcoxon test (no scipy dependency).
+
+**D. Difficulty measure and generation (finding that changed the design).** The reference solver is `phase3/sudokulib.py` (independent of `lab/`). Difficulty is `extra` = search nodes minus the number of blanks, i.e. wasted branching; 0 means no backtracking. Strata edges are the 25th, 50th and 75th percentiles (lower) of `extra` on Set P and are recorded in `FREEZE.json`. Pilot runs of the generator showed that naively generated 30-clue boards are easier than the vendor's (median search nodes 64 versus 89; median guess depth 1 versus 2.5). **Set A is therefore generated with equal quotas of 500 boards in each of the four strata**, so every difficulty level is covered by 500 boards. This is a deliberate stratified design, not a match to the vendor's distribution; the A, B and P stratum counts are reported.
+
+**E. Contamination methods as implemented.** (1) exact puzzle string equality against all 2,000 shipped puzzles; (2) symmetry-class check on completed grids: a fingerprint invariant under digit relabeling, row/column permutations within and across bands, and transpose is used only as a prefilter, and every fingerprint match is confirmed by an exact equivalence search (`grids_equivalent`, tested on transformed copies and on unrelated grids). A board is removed only when exact equivalence is found. A puzzle that is a symmetric copy of a shipped puzzle shares its solution grid class, so the grid check subsumes the puzzle-class check; the clue-pattern fingerprint hits are logged for information. (3) The same check inside Set A. On the shipped set itself, 170 fingerprint matches between different boards were examined and none were truly equivalent; no shipped solution grid class repeats. Results are in `contamination.json`.
+
+**F. Arms and sets (frozen matrix).** CPU, FP32, 4 threads (reference): on A and B all arms N1, N5, N9, N17, N33, N65, N97, N129, H129, C16, C64, C256, C1024, C4096, Cfull; N33 on C (isomorph) and O (the same 320 originals); a repeat of N33 on A. CUDA FP32 (secondary): N33 and N1 on A and B. CUDA BF16 (exploratory): N33 on A. The accuracy-at-equal-wall-clock curves are computed from per-board latencies of the single frozen runs, at 1, 10, 100, 1,000 and 10,000 ms.
+
+**G. Seeds.** Set generation 20261217; Set A policy seeds 52300000 + index; Sets B, C and O policy seeds 81729 + vendor index; isomorph transform seed 7000000 + vendor index with transform id 1000; analysis seed 20261217.
+
+**H. Prohibitions.** After the freeze tag: no change to `lab/`, to any frozen file, to any threshold, test, arm or seed. No board may be dropped except by the rules above (which are applied before scoring). A crashed run is kept as `*.failed-N` and rerun once; its partial rows still count toward C3. All outcomes, favorable or not, are reported with the generated `ANALYSIS.md`.
