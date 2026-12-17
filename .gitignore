@@ -8,3 +8,4 @@ __pycache__/
 *.pyc
 *.part
 .env
+phase3/__pycache__/
