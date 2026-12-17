@@ -1,0 +1,83 @@
+Model and dataset hashes verified
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{
+  "hardware": {
+    "python": "3.12.10",
+    "system": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.5.5",
+    "device": "cuda",
+    "precision": "fp32",
+    "torch": "2.11.0+cu128",
+    "threads": 4,
+    "cuda": "12.8",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti"
+  },
+  "mode": "neural",
+  "cap": 1,
+  "split": "pooled",
+  "n": 12,
+  "exact": 12,
+  "mismatches": 0,
+  "abstain": 0,
+  "mean_ms": 73.15937499940144,
+  "max_ms": 91.88490000087768,
+  "mean_candidates": 1.0,
+  "p50_ms": 69.24329999856127,
+  "p95_ms": 87.1069949997036,
+  "p99_ms": 90.92931900064286,
+  "peak_allocated_bytes": 228841984
+}
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{
+  "hardware": {
+    "python": "3.12.10",
+    "system": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.5.5",
+    "device": "cuda",
+    "precision": "fp32",
+    "torch": "2.11.0+cu128",
+    "threads": 4,
+    "cuda": "12.8",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti"
+  },
+  "mode": "neural",
+  "cap": 33,
+  "split": "pooled",
+  "n": 12,
+  "exact": 12,
+  "mismatches": 0,
+  "abstain": 0,
+  "mean_ms": 76.64157499978803,
+  "max_ms": 91.94660000139265,
+  "mean_candidates": 1.0,
+  "p50_ms": 75.26839999991353,
+  "p95_ms": 88.50249999995867,
+  "p99_ms": 91.25778000110586,
+  "peak_allocated_bytes": 228841984
+}
+{
+  "n": 12,
+  "baseline": {
+    "exact": 12,
+    "mean_ms": 73.15937499940144,
+    "p50_ms": 69.24329999856127,
+    "max_ms": 91.88490000087768
+  },
+  "trial": {
+    "exact": 12,
+    "mean_ms": 76.64157499978803,
+    "p50_ms": 75.26839999991353,
+    "max_ms": 91.94660000139265
+  },
+  "baseline_over_trial_mean_ms": 0.9545651299520368,
+  "recovered": [],
+  "lost": [],
+  "changes": []
+}
+C:\Users\USER\AppData\Local\Temp\lfclone\runs\gpu-20261217T012341591412Z

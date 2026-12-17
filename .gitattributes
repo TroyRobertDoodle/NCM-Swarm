@@ -1,1 +1,11 @@
+# Hash-checked files (checksums.txt, protocols, manifests, evidence) must be byte-identical on every OS.
+# Without this, Windows git (core.autocrlf=true) checks out CRLF and compare.py / sha256 manifests break.
+* text=auto eol=lf
+*.zip binary
+*.pt binary
+*.pickle binary
+*.png binary
+*.jpg binary
+*.ico binary
 MANIFEST.sha256 text eol=lf
+/history/v3_pooled_curves.csv -text

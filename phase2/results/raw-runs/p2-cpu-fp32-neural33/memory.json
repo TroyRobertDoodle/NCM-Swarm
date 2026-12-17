@@ -1,0 +1,19 @@
+{
+  "args": [
+    "bench",
+    "--device",
+    "cpu",
+    "--mode",
+    "neural",
+    "--cap",
+    "33",
+    "--split",
+    "pooled",
+    "--out",
+    "runs/p2-cpu-fp32-neural33"
+  ],
+  "checkout": "C:\\Users\\USER\\AppData\\Local\\Temp\\p2\\base",
+  "peak_working_set_bytes": 654249984,
+  "peak_pagefile_bytes": 1168138240,
+  "wall_seconds": 125.4
+}

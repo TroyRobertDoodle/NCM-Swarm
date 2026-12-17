@@ -342,7 +342,7 @@ class Engine(unittest.TestCase):
         _, _, seen = self.latents(True)
         self.assertEqual(seen['vendor'], {self.torch.float32})
 
-    @unittest.expectedFailure  # Finding M1. patches/0001-extended-fp32-soft-embedding.patch fixes it.
+    # Finding M1: regression test for the FP32 soft code embedding under BF16 autocast.
     def test_extended_soft_embedding_is_fp32_under_bf16(self):
         a, b, seen = self.latents(True)
         self.assertEqual(seen['engine'], {self.torch.float32})

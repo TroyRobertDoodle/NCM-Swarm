@@ -94,10 +94,12 @@ class Engine:
         g=torch.stack(perturb).to(self.device)
         for k,L in enumerate(LEVELS):
             logits=l0 if k==0 else self.expand(z,k,kv)
-            scaled=logits.float()/temps+noise*g[:,k,:L]
-            probs=scaled.softmax(-1)
-            indicator=(scaled.argmax(-1,keepdim=True)==torch.arange(16,device=self.device)).float()
-            probs=torch.where(hard,indicator,probs)
-            emb=probs @ self.vq.embeddings[k].weight.float()
+            # As in the vendor's _soft_code_embedding: FP32 even under BF16 autocast.
+            with torch.autocast(self.device.type,enabled=False):
+                scaled=logits.float()/temps+noise*g[:,k,:L]
+                probs=scaled.softmax(-1)
+                indicator=(scaled.argmax(-1,keepdim=True)==torch.arange(16,device=self.device)).float()
+                probs=torch.where(hard,indicator,probs)
+                emb=probs @ self.vq.embeddings[k].weight.float()
             z,_=self.vq.get_next_autoregressive_input(k,z,emb)
         return z
