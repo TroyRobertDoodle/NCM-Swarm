@@ -6,6 +6,7 @@
 - Technical reference (commands, API, benchmark details): [NCM_LAB.md](NCM_LAB.md)
 - Research brief and history: [docs/RESEARCH.md](docs/RESEARCH.md)
 - Independent CPU reproduction review: [docs/CLAUDE_REVIEW.md](docs/CLAUDE_REVIEW.md)
+- Phase 2 validation (Windows install, CPU and GPU reproduction, BF16, M1): [docs/PHASE2_REPORT.md](docs/PHASE2_REPORT.md)
 - Shared work log: [docs/HANDOFF.md](docs/HANDOFF.md)
 
 ## Motivation
@@ -52,19 +53,18 @@ These are regression replays of boards that were scored in earlier studies, on C
 
 ## What this does not show
 
-- **No held-out evaluation.** Every board comes from one public dataset and was scored in earlier studies. The earlier warmups used board 0, which is inside the pooled split. A new external distribution is untested.
-- **No GPU validation.** The CUDA path exists but has never been run on a GPU. Earlier GPU speed figures were extrapolations and should be ignored.
-- **No Windows validation.** `start_cpu.bat` has never been run on Windows. Results were produced on Linux.
+- **No held-out evaluation yet.** Every board above comes from one public dataset and was scored in earlier studies. The earlier warmups used board 0, which is inside the pooled split. A preregistered held-out evaluation (Phase 3: 2,000 freshly generated boards plus 1,360 unused vendor boards) was frozen under the tag `phase3-freeze-v1` on branch `phase3/preregistration` before any board was scored. It is running and has no results yet.
+- **GPU and Windows: regression checks only.** Phase 2 ran the shipped GPU checks on an RTX 3060 Ti and the Windows ZIP install ([report](docs/PHASE2_REPORT.md)). FP32 on CUDA matched CPU on 319 of 320 boards (board 826 differs on its first pass; same final answer). BF16 changed decisions on 2 to 6 boards per cap and was slower, so FP32 is the reference precision. These are reproduction and numerical checks on one machine, not scientific validation.
 - **No LLM comparison.** There is no measured comparison with a general-purpose language model, with or without a verifier.
 - **No evidence of general reasoning.** One narrow, exactly verifiable task says nothing about open-ended reasoning, document summarization or real-world use.
-- **Known open issue (M1).** In BF16 runs at caps 97 and 129 the soft code embedding is computed in BF16, while upstream computes it in FP32. The decisions reported above use FP32 on CPU and are unaffected. A candidate fix is on the unmerged branch `exp/m1-fp32-soft-embedding`. Do not treat any BF16 result as valid before that is resolved and re-checked.
-- Other limitations from the review: `compare.py` stops at the first incorrect accept, CPU memory is not recorded, and `bench` assumes unique solutions (checked for the 640 boards used).
+- **M1 (merged, no measured effect).** The soft code embedding is now kept in FP32 under BF16 autocast, as upstream does. In Phase 2 it changed no decision in any run; it is a fidelity fix, not an accuracy improvement.
+- Other limitations from the review: `compare.py` stops at the first incorrect accept, `bench` does not record CPU memory, and `bench` assumes unique solutions (checked for the 640 boards used). Training-set contamination of the vendor boards cannot be excluded, because the vendor publishes no training split.
 
 ## Install and run
 
 Download the source ZIP above and extract all of it, ideally to a short path. Needs 64-bit Python 3.12. The first run downloads PyTorch, Python packages and about 162 MB of pinned model and dataset files, checked against [checksums.txt](checksums.txt).
 
-**Windows (unverified):** double-click `start_cpu.bat`, then open <http://127.0.0.1:8765> once the server prints its address.
+**Windows (tested once, Windows 11, Python 3.12):** double-click `start_cpu.bat`, then open <http://127.0.0.1:8765> once the server prints its address.
 
 **Manual (any OS):**
 
