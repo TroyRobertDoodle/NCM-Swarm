@@ -1,0 +1,46 @@
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+20/320
+40/320
+60/320
+80/320
+100/320
+120/320
+140/320
+160/320
+180/320
+200/320
+220/320
+240/320
+260/320
+280/320
+300/320
+320/320
+{
+  "hardware": {
+    "python": "3.12.10",
+    "system": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.5.5",
+    "device": "cpu",
+    "precision": "fp32",
+    "torch": "2.16.0+cpu",
+    "threads": 4,
+    "cuda": null,
+    "gpu": null
+  },
+  "mode": "neural",
+  "cap": 33,
+  "split": "pooled",
+  "n": 320,
+  "exact": 316,
+  "mismatches": 0,
+  "abstain": 4,
+  "mean_ms": 313.39114906240866,
+  "max_ms": 3663.6404000018956,
+  "mean_candidates": 2.0625,
+  "p50_ms": 197.6815500001976,
+  "p95_ms": 671.3508950027974,
+  "p99_ms": 3549.3173130002833
+}

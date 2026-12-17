@@ -1,0 +1,208 @@
+{
+ "meta": {
+  "checkout": "C:\\Users\\USER\\AppData\\Local\\Temp\\p2\\base",
+  "device": "cuda",
+  "torch": "2.11.0+cu128",
+  "boards": [
+   28,
+   1736,
+   952,
+   174,
+   1126,
+   905,
+   597,
+   851,
+   1056,
+   1911,
+   1157,
+   993,
+   1920,
+   1218,
+   1694,
+   1171
+  ],
+  "gpu": "NVIDIA GeForce RTX 3060 Ti"
+ },
+ "result": {
+  "varied_soft": {
+   "per_level": [
+    {
+     "level": 0,
+     "max_abs": 0.4365997314453125,
+     "mean_abs": 0.019272058736532927,
+     "max_abs_relative_to_max_embedding": 0.004742192879285726,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 1,
+     "max_abs": 0.0010761916637420654,
+     "mean_abs": 4.5190006858319975e-05,
+     "max_abs_relative_to_max_embedding": 0.005562453446935071,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 2,
+     "max_abs": 0.004051566123962402,
+     "mean_abs": 7.286894197022775e-05,
+     "max_abs_relative_to_max_embedding": 0.007342770313793409,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 3,
+     "max_abs": 0.0036409497261047363,
+     "mean_abs": 7.994842962943949e-05,
+     "max_abs_relative_to_max_embedding": 0.006812849132726592,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 4,
+     "max_abs": 0.0002311263233423233,
+     "mean_abs": 6.829288016281983e-06,
+     "max_abs_relative_to_max_embedding": 0.004450579326729946,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 5,
+     "max_abs": 0.004977107048034668,
+     "mean_abs": 0.00014423199788255332,
+     "max_abs_relative_to_max_embedding": 0.00530725607195933,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 6,
+     "max_abs": 0.008086681365966797,
+     "mean_abs": 0.00015443126418783018,
+     "max_abs_relative_to_max_embedding": 0.007658380850119111,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 7,
+     "max_abs": 0.009296655654907227,
+     "mean_abs": 0.00020379240315658256,
+     "max_abs_relative_to_max_embedding": 0.007012476806340417,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 8,
+     "max_abs": 0.009093523025512695,
+     "mean_abs": 0.0002391796835975067,
+     "max_abs_relative_to_max_embedding": 0.006500321982467827,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 9,
+     "max_abs": 0.00867152214050293,
+     "mean_abs": 0.0002253991924226284,
+     "max_abs_relative_to_max_embedding": 0.006456494638744915,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 10,
+     "max_abs": 0.009951591491699219,
+     "mean_abs": 0.00023997606059758742,
+     "max_abs_relative_to_max_embedding": 0.0074123771426014215,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 11,
+     "max_abs": 0.02922344207763672,
+     "mean_abs": 0.0006938875375545762,
+     "max_abs_relative_to_max_embedding": 0.006536547219263691,
+     "unpatched_dtype": "torch.bfloat16"
+    }
+   ],
+   "overall_max_abs": 0.4365997314453125,
+   "overall_mean_abs": 0.00039783367923793087
+  },
+  "soft_hard": {
+   "per_level": [
+    {
+     "level": 0,
+     "max_abs": 0.40383148193359375,
+     "mean_abs": 0.020169378723949194,
+     "max_abs_relative_to_max_embedding": 0.004205697551778842,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 1,
+     "max_abs": 0.0010499954223632812,
+     "mean_abs": 4.1626284200901864e-05,
+     "max_abs_relative_to_max_embedding": 0.005427054355803395,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 2,
+     "max_abs": 0.003947734832763672,
+     "mean_abs": 7.069928051350871e-05,
+     "max_abs_relative_to_max_embedding": 0.0035866117014127347,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 3,
+     "max_abs": 0.0030811429023742676,
+     "mean_abs": 7.816619290679228e-05,
+     "max_abs_relative_to_max_embedding": 0.00575433200134605,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 4,
+     "max_abs": 0.0002290857955813408,
+     "mean_abs": 6.3985539782152046e-06,
+     "max_abs_relative_to_max_embedding": 0.007247266250995553,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 5,
+     "max_abs": 0.00483250617980957,
+     "mean_abs": 0.00013931648964689186,
+     "max_abs_relative_to_max_embedding": 0.005151809548004265,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 6,
+     "max_abs": 0.007277369499206543,
+     "mean_abs": 0.00015083067571847804,
+     "max_abs_relative_to_max_embedding": 0.0068837164197954066,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 7,
+     "max_abs": 0.00889432430267334,
+     "mean_abs": 0.00019865577744964796,
+     "max_abs_relative_to_max_embedding": 0.006706528975978615,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 8,
+     "max_abs": 0.00933527946472168,
+     "mean_abs": 0.0002323082511351016,
+     "max_abs_relative_to_max_embedding": 0.006668552584317465,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 9,
+     "max_abs": 0.009014606475830078,
+     "mean_abs": 0.00022379713132977485,
+     "max_abs_relative_to_max_embedding": 0.006701843813538788,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 10,
+     "max_abs": 0.009308695793151855,
+     "mean_abs": 0.00023592286743223667,
+     "max_abs_relative_to_max_embedding": 0.006901393164556604,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 11,
+     "max_abs": 0.030705928802490234,
+     "mean_abs": 0.000643661774150776,
+     "max_abs_relative_to_max_embedding": 0.006698431904320658,
+     "unpatched_dtype": "torch.bfloat16"
+    }
+   ],
+   "overall_max_abs": 0.40383148193359375,
+   "overall_mean_abs": 0.00038394758129052547
+  }
+ }
+}

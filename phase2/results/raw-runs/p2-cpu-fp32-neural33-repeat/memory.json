@@ -1,0 +1,15 @@
+{
+  "args": [
+    "bench",
+    "--device",
+    "cpu",
+    "--cap",
+    "33",
+    "--out",
+    "runs/p2-cpu-fp32-neural33-repeat"
+  ],
+  "checkout": "C:\\Users\\USER\\AppData\\Local\\Temp\\p2\\base",
+  "peak_working_set_bytes": 654888960,
+  "peak_pagefile_bytes": 1165905920,
+  "wall_seconds": 125.0
+}

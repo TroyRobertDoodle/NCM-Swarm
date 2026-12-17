@@ -1,0 +1,208 @@
+{
+ "meta": {
+  "checkout": "C:\\Users\\USER\\AppData\\Local\\Temp\\p2\\base",
+  "device": "cpu",
+  "torch": "2.16.0+cpu",
+  "boards": [
+   28,
+   1736,
+   952,
+   174,
+   1126,
+   905,
+   597,
+   851,
+   1056,
+   1911,
+   1157,
+   993,
+   1920,
+   1218,
+   1694,
+   1171
+  ],
+  "gpu": null
+ },
+ "result": {
+  "varied_soft": {
+   "per_level": [
+    {
+     "level": 0,
+     "max_abs": 0.4921875,
+     "mean_abs": 0.019481932278722525,
+     "max_abs_relative_to_max_embedding": 0.005346218887686144,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 1,
+     "max_abs": 0.0010822117328643799,
+     "mean_abs": 4.530157912085997e-05,
+     "max_abs_relative_to_max_embedding": 0.0055935690514954785,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 2,
+     "max_abs": 0.0032219290733337402,
+     "mean_abs": 7.280538284248905e-05,
+     "max_abs_relative_to_max_embedding": 0.005711466094410624,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 3,
+     "max_abs": 0.003603637218475342,
+     "mean_abs": 8.026237446756568e-05,
+     "max_abs_relative_to_max_embedding": 0.006742977556755542,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 4,
+     "max_abs": 0.00028429552912712097,
+     "mean_abs": 6.819593889101978e-06,
+     "max_abs_relative_to_max_embedding": 0.005479490020779915,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 5,
+     "max_abs": 0.004650712013244629,
+     "mean_abs": 0.000144847813666834,
+     "max_abs_relative_to_max_embedding": 0.004959322950022361,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 6,
+     "max_abs": 0.007905364036560059,
+     "mean_abs": 0.00015453735896800127,
+     "max_abs_relative_to_max_embedding": 0.007486790159096125,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 7,
+     "max_abs": 0.00899803638458252,
+     "mean_abs": 0.00020384585457997254,
+     "max_abs_relative_to_max_embedding": 0.006787387891111526,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 8,
+     "max_abs": 0.008878111839294434,
+     "mean_abs": 0.000239764094805798,
+     "max_abs_relative_to_max_embedding": 0.00634658786643183,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 9,
+     "max_abs": 0.009447216987609863,
+     "mean_abs": 0.00022528613568283617,
+     "max_abs_relative_to_max_embedding": 0.007034352393813668,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 10,
+     "max_abs": 0.009891271591186523,
+     "mean_abs": 0.00024017310916765858,
+     "max_abs_relative_to_max_embedding": 0.007365464692967603,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 11,
+     "max_abs": 0.031565189361572266,
+     "mean_abs": 0.0006935778073966503,
+     "max_abs_relative_to_max_embedding": 0.0070932974837690605,
+     "unpatched_dtype": "torch.bfloat16"
+    }
+   ],
+   "overall_max_abs": 0.4921875,
+   "overall_mean_abs": 0.0003985310412509472
+  },
+  "soft_hard": {
+   "per_level": [
+    {
+     "level": 0,
+     "max_abs": 0.4183197021484375,
+     "mean_abs": 0.01992996083572507,
+     "max_abs_relative_to_max_embedding": 0.004356584926867694,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 1,
+     "max_abs": 0.0010802149772644043,
+     "mean_abs": 4.1652944219094934e-05,
+     "max_abs_relative_to_max_embedding": 0.005583248529190788,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 2,
+     "max_abs": 0.0033681392669677734,
+     "mean_abs": 7.071561844895768e-05,
+     "max_abs_relative_to_max_embedding": 0.0030600352401170252,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 3,
+     "max_abs": 0.0029680728912353516,
+     "mean_abs": 7.81771362502089e-05,
+     "max_abs_relative_to_max_embedding": 0.005543162833246821,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 4,
+     "max_abs": 0.00022130319848656654,
+     "mean_abs": 6.414611915614741e-06,
+     "max_abs_relative_to_max_embedding": 0.007053020633118442,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 5,
+     "max_abs": 0.004666745662689209,
+     "mean_abs": 0.000139152724631668,
+     "max_abs_relative_to_max_embedding": 0.004975096558303245,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 6,
+     "max_abs": 0.00699007511138916,
+     "mean_abs": 0.0001503909887914132,
+     "max_abs_relative_to_max_embedding": 0.00661196258141339,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 7,
+     "max_abs": 0.008661389350891113,
+     "mean_abs": 0.00019886782236146525,
+     "max_abs_relative_to_max_embedding": 0.006530890563156616,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 8,
+     "max_abs": 0.00902557373046875,
+     "mean_abs": 0.00023214429981905865,
+     "max_abs_relative_to_max_embedding": 0.006447317753337299,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 9,
+     "max_abs": 0.008791565895080566,
+     "mean_abs": 0.00022401641705073418,
+     "max_abs_relative_to_max_embedding": 0.006536025911196404,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 10,
+     "max_abs": 0.009057879447937012,
+     "mean_abs": 0.00023583027728791558,
+     "max_abs_relative_to_max_embedding": 0.006715439917303834,
+     "unpatched_dtype": "torch.bfloat16"
+    },
+    {
+     "level": 11,
+     "max_abs": 0.030652523040771484,
+     "mean_abs": 0.0006442160889757483,
+     "max_abs_relative_to_max_embedding": 0.006686781553000153,
+     "unpatched_dtype": "torch.bfloat16"
+    }
+   ],
+   "overall_max_abs": 0.4183197021484375,
+   "overall_mean_abs": 0.0003833401570358072
+  }
+ }
+}

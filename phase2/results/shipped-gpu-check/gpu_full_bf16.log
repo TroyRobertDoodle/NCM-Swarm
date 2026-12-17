@@ -1,0 +1,1003 @@
+Model and dataset hashes verified
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+20/320
+40/320
+60/320
+80/320
+100/320
+120/320
+140/320
+160/320
+180/320
+200/320
+220/320
+240/320
+260/320
+280/320
+300/320
+320/320
+{
+  "hardware": {
+    "python": "3.12.10",
+    "system": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.5.5",
+    "device": "cuda",
+    "precision": "fp32",
+    "torch": "2.11.0+cu128",
+    "threads": 4,
+    "cuda": "12.8",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti"
+  },
+  "mode": "neural",
+  "cap": 1,
+  "split": "pooled",
+  "n": 320,
+  "exact": 289,
+  "mismatches": 0,
+  "abstain": 31,
+  "mean_ms": 76.83957656248595,
+  "max_ms": 103.80919999806792,
+  "mean_candidates": 1.0,
+  "p50_ms": 74.46540000091773,
+  "p95_ms": 97.01420000146754,
+  "p99_ms": 101.37211599765578,
+  "peak_allocated_bytes": 228841984
+}
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+20/320
+40/320
+60/320
+80/320
+100/320
+120/320
+140/320
+160/320
+180/320
+200/320
+220/320
+240/320
+260/320
+280/320
+300/320
+320/320
+{
+  "hardware": {
+    "python": "3.12.10",
+    "system": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.5.5",
+    "device": "cuda",
+    "precision": "fp32",
+    "torch": "2.11.0+cu128",
+    "threads": 4,
+    "cuda": "12.8",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti"
+  },
+  "mode": "neural",
+  "cap": 9,
+  "split": "pooled",
+  "n": 320,
+  "exact": 312,
+  "mismatches": 0,
+  "abstain": 8,
+  "mean_ms": 89.95844031254592,
+  "max_ms": 293.2036000020162,
+  "mean_candidates": 1.55,
+  "p50_ms": 78.55829999789421,
+  "p95_ms": 160.4878800009829,
+  "p99_ms": 243.96427699772175,
+  "peak_allocated_bytes": 249067008
+}
+{
+  "n": 320,
+  "baseline": {
+    "exact": 289,
+    "mean_ms": 76.83957656248595,
+    "p50_ms": 74.46540000091773,
+    "max_ms": 103.80919999806792
+  },
+  "trial": {
+    "exact": 312,
+    "mean_ms": 89.95844031254592,
+    "p50_ms": 78.55829999789421,
+    "max_ms": 293.2036000020162
+  },
+  "baseline_over_trial_mean_ms": 0.8541675055227657,
+  "recovered": [
+    1376,
+    772,
+    858,
+    1716,
+    807,
+    1150,
+    1512,
+    1025,
+    399,
+    406,
+    1748,
+    938,
+    209,
+    458,
+    1630,
+    511,
+    1842,
+    1187,
+    780,
+    1965,
+    339,
+    532,
+    521
+  ],
+  "lost": [],
+  "changes": [
+    1376,
+    772,
+    858,
+    1716,
+    1420,
+    807,
+    1150,
+    1512,
+    28,
+    1809,
+    1025,
+    399,
+    406,
+    1748,
+    938,
+    1736,
+    952,
+    209,
+    458,
+    1630,
+    1385,
+    511,
+    1842,
+    1187,
+    174,
+    780,
+    1965,
+    339,
+    532,
+    521,
+    1827
+  ]
+}
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+20/320
+40/320
+60/320
+80/320
+100/320
+120/320
+140/320
+160/320
+180/320
+200/320
+220/320
+240/320
+260/320
+280/320
+300/320
+320/320
+{
+  "hardware": {
+    "python": "3.12.10",
+    "system": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.5.5",
+    "device": "cuda",
+    "precision": "fp32",
+    "torch": "2.11.0+cu128",
+    "threads": 4,
+    "cuda": "12.8",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti"
+  },
+  "mode": "neural",
+  "cap": 33,
+  "split": "pooled",
+  "n": 320,
+  "exact": 316,
+  "mismatches": 0,
+  "abstain": 4,
+  "mean_ms": 92.72127156241368,
+  "max_ms": 427.28640000132145,
+  "mean_candidates": 2.05,
+  "p50_ms": 77.14379999924859,
+  "p95_ms": 156.7102350005371,
+  "p99_ms": 416.0480999984429,
+  "peak_allocated_bytes": 334391296
+}
+{
+  "n": 320,
+  "baseline": {
+    "exact": 289,
+    "mean_ms": 76.83957656248595,
+    "p50_ms": 74.46540000091773,
+    "max_ms": 103.80919999806792
+  },
+  "trial": {
+    "exact": 316,
+    "mean_ms": 92.72127156241368,
+    "p50_ms": 77.14379999924859,
+    "max_ms": 427.28640000132145
+  },
+  "baseline_over_trial_mean_ms": 0.8287157333769172,
+  "recovered": [
+    1376,
+    772,
+    858,
+    1716,
+    1420,
+    807,
+    1150,
+    1512,
+    1809,
+    1025,
+    399,
+    406,
+    1748,
+    938,
+    209,
+    458,
+    1630,
+    1385,
+    511,
+    1842,
+    1187,
+    780,
+    1965,
+    339,
+    532,
+    521,
+    1827
+  ],
+  "lost": [],
+  "changes": [
+    1376,
+    772,
+    858,
+    1716,
+    1420,
+    807,
+    1150,
+    1512,
+    28,
+    1809,
+    1025,
+    399,
+    406,
+    1748,
+    938,
+    1736,
+    952,
+    209,
+    458,
+    1630,
+    1385,
+    511,
+    1842,
+    1187,
+    174,
+    780,
+    1965,
+    339,
+    532,
+    521,
+    1827
+  ]
+}
+{
+  "n": 320,
+  "baseline": {
+    "exact": 316,
+    "mean_ms": 339.692736434381,
+    "p50_ms": 206.39128400000573,
+    "max_ms": 4016.725241000131
+  },
+  "trial": {
+    "exact": 316,
+    "mean_ms": 92.72127156241368,
+    "p50_ms": 77.14379999924859,
+    "max_ms": 427.28640000132145
+  },
+  "baseline_over_trial_mean_ms": 3.6635901418340975,
+  "recovered": [],
+  "lost": [],
+  "changes": [
+    826
+  ]
+}
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+20/320
+40/320
+60/320
+80/320
+100/320
+120/320
+140/320
+160/320
+180/320
+200/320
+220/320
+240/320
+260/320
+280/320
+300/320
+320/320
+{
+  "hardware": {
+    "python": "3.12.10",
+    "system": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.5.5",
+    "device": "cuda",
+    "precision": "fp32",
+    "torch": "2.11.0+cu128",
+    "threads": 4,
+    "cuda": "12.8",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti"
+  },
+  "mode": "neural",
+  "cap": 129,
+  "split": "pooled",
+  "n": 320,
+  "exact": 317,
+  "mismatches": 0,
+  "abstain": 3,
+  "mean_ms": 101.42960312502964,
+  "max_ms": 959.0959000015573,
+  "mean_candidates": 3.25,
+  "p50_ms": 79.43235000129789,
+  "p95_ms": 169.77977000242393,
+  "p99_ms": 790.4725990000961,
+  "peak_allocated_bytes": 465424896
+}
+{
+  "n": 320,
+  "baseline": {
+    "exact": 289,
+    "mean_ms": 76.83957656248595,
+    "p50_ms": 74.46540000091773,
+    "max_ms": 103.80919999806792
+  },
+  "trial": {
+    "exact": 317,
+    "mean_ms": 101.42960312502964,
+    "p50_ms": 79.43235000129789,
+    "max_ms": 959.0959000015573
+  },
+  "baseline_over_trial_mean_ms": 0.7575655843567464,
+  "recovered": [
+    1376,
+    772,
+    858,
+    1716,
+    1420,
+    807,
+    1150,
+    1512,
+    1809,
+    1025,
+    399,
+    406,
+    1748,
+    938,
+    209,
+    458,
+    1630,
+    1385,
+    511,
+    1842,
+    1187,
+    174,
+    780,
+    1965,
+    339,
+    532,
+    521,
+    1827
+  ],
+  "lost": [],
+  "changes": [
+    1376,
+    772,
+    858,
+    1716,
+    1420,
+    807,
+    1150,
+    1512,
+    28,
+    1809,
+    1025,
+    399,
+    406,
+    1748,
+    938,
+    1736,
+    952,
+    209,
+    458,
+    1630,
+    1385,
+    511,
+    1842,
+    1187,
+    174,
+    780,
+    1965,
+    339,
+    532,
+    521,
+    1827
+  ]
+}
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+20/320
+40/320
+60/320
+80/320
+100/320
+120/320
+140/320
+160/320
+180/320
+200/320
+220/320
+240/320
+260/320
+280/320
+300/320
+320/320
+{
+  "hardware": {
+    "python": "3.12.10",
+    "system": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.5.5",
+    "device": "cuda",
+    "precision": "bf16",
+    "torch": "2.11.0+cu128",
+    "threads": 4,
+    "cuda": "12.8",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti"
+  },
+  "mode": "neural",
+  "cap": 1,
+  "split": "pooled",
+  "n": 320,
+  "exact": 287,
+  "mismatches": 0,
+  "abstain": 33,
+  "mean_ms": 96.72778874996766,
+  "max_ms": 140.9179000002041,
+  "mean_candidates": 1.0,
+  "p50_ms": 94.05834999961371,
+  "p95_ms": 119.66287999894122,
+  "p99_ms": 130.3702139987945,
+  "peak_allocated_bytes": 205489664
+}
+{
+  "n": 320,
+  "baseline": {
+    "exact": 289,
+    "mean_ms": 76.83957656248595,
+    "p50_ms": 74.46540000091773,
+    "max_ms": 103.80919999806792
+  },
+  "trial": {
+    "exact": 287,
+    "mean_ms": 96.72778874996766,
+    "p50_ms": 94.05834999961371,
+    "max_ms": 140.9179000002041
+  },
+  "baseline_over_trial_mean_ms": 0.7943898806692367,
+  "recovered": [],
+  "lost": [
+    1541,
+    776
+  ],
+  "changes": [
+    1541,
+    776
+  ]
+}
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+20/320
+40/320
+60/320
+80/320
+100/320
+120/320
+140/320
+160/320
+180/320
+200/320
+220/320
+240/320
+260/320
+280/320
+300/320
+320/320
+{
+  "hardware": {
+    "python": "3.12.10",
+    "system": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.5.5",
+    "device": "cuda",
+    "precision": "bf16",
+    "torch": "2.11.0+cu128",
+    "threads": 4,
+    "cuda": "12.8",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti"
+  },
+  "mode": "neural",
+  "cap": 9,
+  "split": "pooled",
+  "n": 320,
+  "exact": 311,
+  "mismatches": 0,
+  "abstain": 9,
+  "mean_ms": 108.99579093755847,
+  "max_ms": 333.3563000014692,
+  "mean_candidates": 1.575,
+  "p50_ms": 94.35660000053758,
+  "p95_ms": 208.50181000168962,
+  "p99_ms": 283.9060440003959,
+  "peak_allocated_bytes": 220530688
+}
+{
+  "n": 320,
+  "baseline": {
+    "exact": 287,
+    "mean_ms": 96.72778874996766,
+    "p50_ms": 94.05834999961371,
+    "max_ms": 140.9179000002041
+  },
+  "trial": {
+    "exact": 311,
+    "mean_ms": 108.99579093755847,
+    "p50_ms": 94.35660000053758,
+    "max_ms": 333.3563000014692
+  },
+  "baseline_over_trial_mean_ms": 0.8874451748818548,
+  "recovered": [
+    772,
+    858,
+    1716,
+    807,
+    1150,
+    1512,
+    1541,
+    1025,
+    399,
+    406,
+    1748,
+    938,
+    209,
+    458,
+    1630,
+    776,
+    511,
+    1842,
+    1187,
+    780,
+    1965,
+    339,
+    532,
+    521
+  ],
+  "lost": [],
+  "changes": [
+    1376,
+    772,
+    858,
+    1716,
+    1420,
+    807,
+    1150,
+    1512,
+    28,
+    1541,
+    1809,
+    1025,
+    399,
+    406,
+    1748,
+    938,
+    1736,
+    952,
+    209,
+    458,
+    1630,
+    776,
+    1385,
+    511,
+    1842,
+    1187,
+    174,
+    780,
+    1965,
+    339,
+    532,
+    521,
+    1827
+  ]
+}
+{
+  "n": 320,
+  "baseline": {
+    "exact": 312,
+    "mean_ms": 89.95844031254592,
+    "p50_ms": 78.55829999789421,
+    "max_ms": 293.2036000020162
+  },
+  "trial": {
+    "exact": 311,
+    "mean_ms": 108.99579093755847,
+    "p50_ms": 94.35660000053758,
+    "max_ms": 333.3563000014692
+  },
+  "baseline_over_trial_mean_ms": 0.8253386625184576,
+  "recovered": [],
+  "lost": [
+    1376
+  ],
+  "changes": [
+    1376,
+    1541,
+    776
+  ]
+}
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+20/320
+40/320
+60/320
+80/320
+100/320
+120/320
+140/320
+160/320
+180/320
+200/320
+220/320
+240/320
+260/320
+280/320
+300/320
+320/320
+{
+  "hardware": {
+    "python": "3.12.10",
+    "system": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.5.5",
+    "device": "cuda",
+    "precision": "bf16",
+    "torch": "2.11.0+cu128",
+    "threads": 4,
+    "cuda": "12.8",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti"
+  },
+  "mode": "neural",
+  "cap": 33,
+  "split": "pooled",
+  "n": 320,
+  "exact": 316,
+  "mismatches": 0,
+  "abstain": 4,
+  "mean_ms": 114.36573656244491,
+  "max_ms": 493.17799999698764,
+  "mean_candidates": 2.1,
+  "p50_ms": 93.94324999811943,
+  "p95_ms": 212.05892000034513,
+  "p99_ms": 458.412878997442,
+  "peak_allocated_bytes": 293078016
+}
+{
+  "n": 320,
+  "baseline": {
+    "exact": 287,
+    "mean_ms": 96.72778874996766,
+    "p50_ms": 94.05834999961371,
+    "max_ms": 140.9179000002041
+  },
+  "trial": {
+    "exact": 316,
+    "mean_ms": 114.36573656244491,
+    "p50_ms": 93.94324999811943,
+    "max_ms": 493.17799999698764
+  },
+  "baseline_over_trial_mean_ms": 0.8457759435419127,
+  "recovered": [
+    1376,
+    772,
+    858,
+    1716,
+    1420,
+    807,
+    1150,
+    1512,
+    1541,
+    1809,
+    1025,
+    399,
+    406,
+    1748,
+    938,
+    209,
+    458,
+    1630,
+    776,
+    1385,
+    511,
+    1842,
+    1187,
+    780,
+    1965,
+    339,
+    532,
+    521,
+    1827
+  ],
+  "lost": [],
+  "changes": [
+    1376,
+    772,
+    858,
+    1716,
+    1420,
+    807,
+    1150,
+    1512,
+    28,
+    1541,
+    1809,
+    1025,
+    399,
+    406,
+    1748,
+    938,
+    1736,
+    952,
+    209,
+    458,
+    1630,
+    776,
+    1385,
+    511,
+    1842,
+    1187,
+    174,
+    780,
+    1965,
+    339,
+    532,
+    521,
+    1827
+  ]
+}
+{
+  "n": 320,
+  "baseline": {
+    "exact": 316,
+    "mean_ms": 339.692736434381,
+    "p50_ms": 206.39128400000573,
+    "max_ms": 4016.725241000131
+  },
+  "trial": {
+    "exact": 316,
+    "mean_ms": 114.36573656244491,
+    "p50_ms": 93.94324999811943,
+    "max_ms": 493.17799999698764
+  },
+  "baseline_over_trial_mean_ms": 2.97023170264728,
+  "recovered": [],
+  "lost": [],
+  "changes": [
+    1376,
+    1541,
+    776,
+    826
+  ]
+}
+{
+  "n": 320,
+  "baseline": {
+    "exact": 316,
+    "mean_ms": 92.72127156241368,
+    "p50_ms": 77.14379999924859,
+    "max_ms": 427.28640000132145
+  },
+  "trial": {
+    "exact": 316,
+    "mean_ms": 114.36573656244491,
+    "p50_ms": 93.94324999811943,
+    "max_ms": 493.17799999698764
+  },
+  "baseline_over_trial_mean_ms": 0.810743447726469,
+  "recovered": [],
+  "lost": [],
+  "changes": [
+    1376,
+    1541,
+    776
+  ]
+}
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+20/320
+40/320
+60/320
+80/320
+100/320
+120/320
+140/320
+160/320
+180/320
+200/320
+220/320
+240/320
+260/320
+280/320
+300/320
+320/320
+{
+  "hardware": {
+    "python": "3.12.10",
+    "system": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.5.5",
+    "device": "cuda",
+    "precision": "bf16",
+    "torch": "2.11.0+cu128",
+    "threads": 4,
+    "cuda": "12.8",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti"
+  },
+  "mode": "neural",
+  "cap": 129,
+  "split": "pooled",
+  "n": 320,
+  "exact": 318,
+  "mismatches": 0,
+  "abstain": 2,
+  "mean_ms": 117.682075624964,
+  "max_ms": 878.4857000027841,
+  "mean_candidates": 3.1,
+  "p50_ms": 93.70250000029046,
+  "p95_ms": 199.24663499896272,
+  "p99_ms": 623.7616700000221,
+  "peak_allocated_bytes": 404227584
+}
+{
+  "n": 320,
+  "baseline": {
+    "exact": 287,
+    "mean_ms": 96.72778874996766,
+    "p50_ms": 94.05834999961371,
+    "max_ms": 140.9179000002041
+  },
+  "trial": {
+    "exact": 318,
+    "mean_ms": 117.682075624964,
+    "p50_ms": 93.70250000029046,
+    "max_ms": 878.4857000027841
+  },
+  "baseline_over_trial_mean_ms": 0.8219415593775329,
+  "recovered": [
+    1376,
+    772,
+    858,
+    1716,
+    1420,
+    807,
+    1150,
+    1512,
+    1541,
+    1809,
+    1025,
+    399,
+    406,
+    1748,
+    938,
+    1736,
+    209,
+    458,
+    1630,
+    776,
+    1385,
+    511,
+    1842,
+    1187,
+    174,
+    780,
+    1965,
+    339,
+    532,
+    521,
+    1827
+  ],
+  "lost": [],
+  "changes": [
+    1376,
+    772,
+    858,
+    1716,
+    1420,
+    807,
+    1150,
+    1512,
+    28,
+    1541,
+    1809,
+    1025,
+    399,
+    406,
+    1748,
+    938,
+    1736,
+    952,
+    209,
+    458,
+    1630,
+    776,
+    1385,
+    511,
+    1842,
+    1187,
+    174,
+    780,
+    1965,
+    339,
+    532,
+    521,
+    1827
+  ]
+}
+{
+  "n": 320,
+  "baseline": {
+    "exact": 317,
+    "mean_ms": 101.42960312502964,
+    "p50_ms": 79.43235000129789,
+    "max_ms": 959.0959000015573
+  },
+  "trial": {
+    "exact": 318,
+    "mean_ms": 117.682075624964,
+    "p50_ms": 93.70250000029046,
+    "max_ms": 878.4857000027841
+  },
+  "baseline_over_trial_mean_ms": 0.8618950896844421,
+  "recovered": [
+    1736
+  ],
+  "lost": [],
+  "changes": [
+    1376,
+    1541,
+    1736,
+    776,
+    174
+  ]
+}
+C:\Users\USER\AppData\Local\Temp\lfclone\runs\gpu-20261217T012354743433Z

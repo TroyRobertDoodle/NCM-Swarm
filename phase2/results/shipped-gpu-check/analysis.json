@@ -1,0 +1,683 @@
+{
+ "runs": {
+  "fp32-1": {
+   "n": 320,
+   "exact": 289,
+   "incorrect_accepts": 0,
+   "incorrect_ids": [],
+   "abstain": 31,
+   "abstain_ids": [
+    1376,
+    772,
+    858,
+    1716,
+    1420,
+    807,
+    1150,
+    1512,
+    28,
+    1809,
+    1025,
+    399,
+    406,
+    1748,
+    938,
+    1736,
+    952,
+    209,
+    458,
+    1630,
+    1385,
+    511,
+    1842,
+    1187,
+    174,
+    780,
+    1965,
+    339,
+    532,
+    521,
+    1827
+   ],
+   "mean_ms": 76.83957656248595,
+   "p50_ms": 74.46540000091773,
+   "p95_ms": 97.01420000146754,
+   "p99_ms": 101.37211599765578,
+   "max_ms": 103.80919999806792,
+   "mean_candidates": 1.0,
+   "device": "cuda",
+   "precision": "fp32",
+   "torch": "2.11.0+cu128",
+   "mode": "neural",
+   "cap": 1,
+   "cuda_peak_alloc_mib": 218.2
+  },
+  "fp32-9": {
+   "n": 320,
+   "exact": 312,
+   "incorrect_accepts": 0,
+   "incorrect_ids": [],
+   "abstain": 8,
+   "abstain_ids": [
+    1420,
+    28,
+    1809,
+    1736,
+    952,
+    1385,
+    174,
+    1827
+   ],
+   "mean_ms": 89.95844031254592,
+   "p50_ms": 78.55829999789421,
+   "p95_ms": 160.4878800009829,
+   "p99_ms": 243.96427699772175,
+   "max_ms": 293.2036000020162,
+   "mean_candidates": 1.55,
+   "device": "cuda",
+   "precision": "fp32",
+   "torch": "2.11.0+cu128",
+   "mode": "neural",
+   "cap": 9,
+   "cuda_peak_alloc_mib": 237.5
+  },
+  "fp32-33": {
+   "n": 320,
+   "exact": 316,
+   "incorrect_accepts": 0,
+   "incorrect_ids": [],
+   "abstain": 4,
+   "abstain_ids": [
+    28,
+    1736,
+    952,
+    174
+   ],
+   "mean_ms": 92.72127156241368,
+   "p50_ms": 77.14379999924859,
+   "p95_ms": 156.7102350005371,
+   "p99_ms": 416.0480999984429,
+   "max_ms": 427.28640000132145,
+   "mean_candidates": 2.05,
+   "device": "cuda",
+   "precision": "fp32",
+   "torch": "2.11.0+cu128",
+   "mode": "neural",
+   "cap": 33,
+   "cuda_peak_alloc_mib": 318.9
+  },
+  "fp32-129": {
+   "n": 320,
+   "exact": 317,
+   "incorrect_accepts": 0,
+   "incorrect_ids": [],
+   "abstain": 3,
+   "abstain_ids": [
+    28,
+    1736,
+    952
+   ],
+   "mean_ms": 101.42960312502964,
+   "p50_ms": 79.43235000129789,
+   "p95_ms": 169.77977000242393,
+   "p99_ms": 790.4725990000961,
+   "max_ms": 959.0959000015573,
+   "mean_candidates": 3.25,
+   "device": "cuda",
+   "precision": "fp32",
+   "torch": "2.11.0+cu128",
+   "mode": "neural",
+   "cap": 129,
+   "cuda_peak_alloc_mib": 443.9
+  },
+  "bf16-1": {
+   "n": 320,
+   "exact": 287,
+   "incorrect_accepts": 0,
+   "incorrect_ids": [],
+   "abstain": 33,
+   "abstain_ids": [
+    1376,
+    772,
+    858,
+    1716,
+    1420,
+    807,
+    1150,
+    1512,
+    28,
+    1541,
+    1809,
+    1025,
+    399,
+    406,
+    1748,
+    938,
+    1736,
+    952,
+    209,
+    458,
+    1630,
+    776,
+    1385,
+    511,
+    1842,
+    1187,
+    174,
+    780,
+    1965,
+    339,
+    532,
+    521,
+    1827
+   ],
+   "mean_ms": 96.72778874996766,
+   "p50_ms": 94.05834999961371,
+   "p95_ms": 119.66287999894122,
+   "p99_ms": 130.3702139987945,
+   "max_ms": 140.9179000002041,
+   "mean_candidates": 1.0,
+   "device": "cuda",
+   "precision": "bf16",
+   "torch": "2.11.0+cu128",
+   "mode": "neural",
+   "cap": 1,
+   "cuda_peak_alloc_mib": 196.0
+  },
+  "bf16-9": {
+   "n": 320,
+   "exact": 311,
+   "incorrect_accepts": 0,
+   "incorrect_ids": [],
+   "abstain": 9,
+   "abstain_ids": [
+    1376,
+    1420,
+    28,
+    1809,
+    1736,
+    952,
+    1385,
+    174,
+    1827
+   ],
+   "mean_ms": 108.99579093755847,
+   "p50_ms": 94.35660000053758,
+   "p95_ms": 208.50181000168962,
+   "p99_ms": 283.9060440003959,
+   "max_ms": 333.3563000014692,
+   "mean_candidates": 1.575,
+   "device": "cuda",
+   "precision": "bf16",
+   "torch": "2.11.0+cu128",
+   "mode": "neural",
+   "cap": 9,
+   "cuda_peak_alloc_mib": 210.3
+  },
+  "bf16-33": {
+   "n": 320,
+   "exact": 316,
+   "incorrect_accepts": 0,
+   "incorrect_ids": [],
+   "abstain": 4,
+   "abstain_ids": [
+    28,
+    1736,
+    952,
+    174
+   ],
+   "mean_ms": 114.36573656244491,
+   "p50_ms": 93.94324999811943,
+   "p95_ms": 212.05892000034513,
+   "p99_ms": 458.412878997442,
+   "max_ms": 493.17799999698764,
+   "mean_candidates": 2.1,
+   "device": "cuda",
+   "precision": "bf16",
+   "torch": "2.11.0+cu128",
+   "mode": "neural",
+   "cap": 33,
+   "cuda_peak_alloc_mib": 279.5
+  },
+  "bf16-129": {
+   "n": 320,
+   "exact": 318,
+   "incorrect_accepts": 0,
+   "incorrect_ids": [],
+   "abstain": 2,
+   "abstain_ids": [
+    28,
+    952
+   ],
+   "mean_ms": 117.682075624964,
+   "p50_ms": 93.70250000029046,
+   "p95_ms": 199.24663499896272,
+   "p99_ms": 623.7616700000221,
+   "max_ms": 878.4857000027841,
+   "mean_candidates": 3.1,
+   "device": "cuda",
+   "precision": "bf16",
+   "torch": "2.11.0+cu128",
+   "mode": "neural",
+   "cap": 129,
+   "cuda_peak_alloc_mib": 385.5
+  }
+ },
+ "pairs": {
+  "fp32-33 vs bf16-33": {
+   "boards_compared": 320,
+   "boards_differing": 4,
+   "lost": [],
+   "gained": [],
+   "mean_ms_ratio_a_over_b": 0.810743447726469,
+   "differing": [
+    {
+     "board": 1376,
+     "a": {
+      "solved": true,
+      "cand": 9,
+      "method": "neural_retry",
+      "verified": [
+       0,
+       0,
+       1
+      ]
+     },
+     "b": {
+      "solved": true,
+      "cand": 17,
+      "method": "neural_retry",
+      "verified": [
+       0,
+       0,
+       0,
+       4
+      ]
+     },
+     "same_answer": true
+    },
+    {
+     "board": 1541,
+     "a": {
+      "solved": true,
+      "cand": 1,
+      "method": "single",
+      "verified": [
+       1
+      ]
+     },
+     "b": {
+      "solved": true,
+      "cand": 5,
+      "method": "neural_retry",
+      "verified": [
+       0,
+       4
+      ]
+     },
+     "same_answer": true
+    },
+    {
+     "board": 406,
+     "a": {
+      "solved": true,
+      "cand": 5,
+      "method": "neural_retry",
+      "verified": [
+       0,
+       1
+      ]
+     },
+     "b": {
+      "solved": true,
+      "cand": 5,
+      "method": "neural_retry",
+      "verified": [
+       0,
+       2
+      ]
+     },
+     "same_answer": true
+    },
+    {
+     "board": 776,
+     "a": {
+      "solved": true,
+      "cand": 1,
+      "method": "single",
+      "verified": [
+       1
+      ]
+     },
+     "b": {
+      "solved": true,
+      "cand": 5,
+      "method": "neural_retry",
+      "verified": [
+       0,
+       3
+      ]
+     },
+     "same_answer": true
+    }
+   ]
+  },
+  "fp32-1 vs bf16-1": {
+   "boards_compared": 320,
+   "boards_differing": 2,
+   "lost": [
+    1541,
+    776
+   ],
+   "gained": [],
+   "mean_ms_ratio_a_over_b": 0.7943898806692367,
+   "differing": [
+    {
+     "board": 1541,
+     "a": {
+      "solved": true,
+      "cand": 1,
+      "method": "single",
+      "verified": [
+       1
+      ]
+     },
+     "b": {
+      "solved": false,
+      "cand": 1,
+      "method": "abstain",
+      "verified": [
+       0
+      ]
+     },
+     "same_answer": false
+    },
+    {
+     "board": 776,
+     "a": {
+      "solved": true,
+      "cand": 1,
+      "method": "single",
+      "verified": [
+       1
+      ]
+     },
+     "b": {
+      "solved": false,
+      "cand": 1,
+      "method": "abstain",
+      "verified": [
+       0
+      ]
+     },
+     "same_answer": false
+    }
+   ]
+  },
+  "fp32-9 vs bf16-9": {
+   "boards_compared": 320,
+   "boards_differing": 4,
+   "lost": [
+    1376
+   ],
+   "gained": [],
+   "mean_ms_ratio_a_over_b": 0.8253386625184576,
+   "differing": [
+    {
+     "board": 1376,
+     "a": {
+      "solved": true,
+      "cand": 9,
+      "method": "neural_retry",
+      "verified": [
+       0,
+       0,
+       1
+      ]
+     },
+     "b": {
+      "solved": false,
+      "cand": 9,
+      "method": "abstain",
+      "verified": [
+       0,
+       0,
+       0
+      ]
+     },
+     "same_answer": false
+    },
+    {
+     "board": 1541,
+     "a": {
+      "solved": true,
+      "cand": 1,
+      "method": "single",
+      "verified": [
+       1
+      ]
+     },
+     "b": {
+      "solved": true,
+      "cand": 5,
+      "method": "neural_retry",
+      "verified": [
+       0,
+       4
+      ]
+     },
+     "same_answer": true
+    },
+    {
+     "board": 406,
+     "a": {
+      "solved": true,
+      "cand": 5,
+      "method": "neural_retry",
+      "verified": [
+       0,
+       1
+      ]
+     },
+     "b": {
+      "solved": true,
+      "cand": 5,
+      "method": "neural_retry",
+      "verified": [
+       0,
+       2
+      ]
+     },
+     "same_answer": true
+    },
+    {
+     "board": 776,
+     "a": {
+      "solved": true,
+      "cand": 1,
+      "method": "single",
+      "verified": [
+       1
+      ]
+     },
+     "b": {
+      "solved": true,
+      "cand": 5,
+      "method": "neural_retry",
+      "verified": [
+       0,
+       3
+      ]
+     },
+     "same_answer": true
+    }
+   ]
+  },
+  "fp32-129 vs bf16-129": {
+   "boards_compared": 320,
+   "boards_differing": 6,
+   "lost": [],
+   "gained": [
+    1736
+   ],
+   "mean_ms_ratio_a_over_b": 0.8618950896844421,
+   "differing": [
+    {
+     "board": 1376,
+     "a": {
+      "solved": true,
+      "cand": 9,
+      "method": "neural_retry",
+      "verified": [
+       0,
+       0,
+       1
+      ]
+     },
+     "b": {
+      "solved": true,
+      "cand": 17,
+      "method": "neural_retry",
+      "verified": [
+       0,
+       0,
+       0,
+       4
+      ]
+     },
+     "same_answer": true
+    },
+    {
+     "board": 1541,
+     "a": {
+      "solved": true,
+      "cand": 1,
+      "method": "single",
+      "verified": [
+       1
+      ]
+     },
+     "b": {
+      "solved": true,
+      "cand": 5,
+      "method": "neural_retry",
+      "verified": [
+       0,
+       4
+      ]
+     },
+     "same_answer": true
+    },
+    {
+     "board": 406,
+     "a": {
+      "solved": true,
+      "cand": 5,
+      "method": "neural_retry",
+      "verified": [
+       0,
+       1
+      ]
+     },
+     "b": {
+      "solved": true,
+      "cand": 5,
+      "method": "neural_retry",
+      "verified": [
+       0,
+       2
+      ]
+     },
+     "same_answer": true
+    },
+    {
+     "board": 1736,
+     "a": {
+      "solved": false,
+      "cand": 129,
+      "method": "abstain",
+      "verified": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     "b": {
+      "solved": true,
+      "cand": 129,
+      "method": "neural_retry",
+      "verified": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       1
+      ]
+     },
+     "same_answer": false
+    },
+    {
+     "board": 776,
+     "a": {
+      "solved": true,
+      "cand": 1,
+      "method": "single",
+      "verified": [
+       1
+      ]
+     },
+     "b": {
+      "solved": true,
+      "cand": 5,
+      "method": "neural_retry",
+      "verified": [
+       0,
+       3
+      ]
+     },
+     "same_answer": true
+    },
+    {
+     "board": 174,
+     "a": {
+      "solved": true,
+      "cand": 129,
+      "method": "neural_retry",
+      "verified": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       1
+      ]
+     },
+     "b": {
+      "solved": true,
+      "cand": 65,
+      "method": "neural_retry",
+      "verified": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       1
+      ]
+     },
+     "same_answer": true
+    }
+   ]
+  }
+ }
+}
