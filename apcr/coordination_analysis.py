@@ -120,24 +120,57 @@ def sc_points(rows) -> list[dict]:
     return pts
 
 
-def match_equal_budget(arms: dict, sc: list[dict]) -> dict:
-    """arms: {label: {mean_tokens, accuracy}}; sc: [{n, mean_tokens, accuracy}]. Linear interpolation between SC points;
-    arms outside the SC cost range get sc_n/sc_accuracy None (no extrapolation) and only the nearest SC n."""
-    pts = sorted(sc, key=lambda p: p["mean_tokens"])
+def match_one(t: float, pts: list[dict], tol: float = 0.10) -> dict:
+    """Approximate mean-token matching rule (stated in APCR-L1, applied in this order):
+    1. curve points within `tol` (relative) of t, end points included: the nearest one (ties -> smaller n);
+    2. else, t strictly between two curve points: linear interpolation in mean tokens between the bracketing points;
+    3. else unmatched (never extrapolated)."""
+    pts = sorted(pts, key=lambda p: p["mean_tokens"])
+    near = [p for p in pts if abs(p["mean_tokens"] - t) <= tol * t]
+    if near:
+        p = min(near, key=lambda p: (abs(p["mean_tokens"] - t), p["n"]))
+        return dict(rule="within_tolerance", sc_n=p["n"], sc_accuracy=p["accuracy"])
+    for a, b in zip(pts, pts[1:]):
+        if a["mean_tokens"] < t < b["mean_tokens"]:
+            f = (t - a["mean_tokens"]) / (b["mean_tokens"] - a["mean_tokens"])
+            return dict(rule="interpolated", sc_n=a["n"] + f * (b["n"] - a["n"]), sc_accuracy=a["accuracy"] + f * (b["accuracy"] - a["accuracy"]))
+    return dict(rule="unmatched", sc_n=None, sc_accuracy=None)
+
+
+def match_equal_budget(arms: dict, sc: list[dict], tol: float = 0.10) -> dict:
+    """arms: {label: {mean_tokens, accuracy}}; sc: [{n, mean_tokens, accuracy}] (fixed-n SC points only)."""
     out = {}
     for label, s in arms.items():
         t = s["mean_tokens"]
-        res = dict(mean_tokens=t, accuracy=s.get("accuracy"), sc_n=None, sc_accuracy=None, delta_vs_sc=None, in_range=False,
-                   nearest_sc_n=min(pts, key=lambda p: abs(p["mean_tokens"] - t))["n"] if pts else None)
-        for a, b in zip(pts, pts[1:] or pts):
-            if a["mean_tokens"] <= t <= b["mean_tokens"]:
-                f = (t - a["mean_tokens"]) / (b["mean_tokens"] - a["mean_tokens"]) if b["mean_tokens"] > a["mean_tokens"] else 0.0
-                res.update(in_range=True, sc_n=a["n"] + f * (b["n"] - a["n"]), sc_accuracy=a["accuracy"] + f * (b["accuracy"] - a["accuracy"]))
-                if res["accuracy"] is not None:
-                    res["delta_vs_sc"] = res["accuracy"] - res["sc_accuracy"]
-                break
+        m = match_one(t, sc, tol) if sc else dict(rule="unmatched", sc_n=None, sc_accuracy=None)
+        res = dict(mean_tokens=t, accuracy=s.get("accuracy"), in_range=m["rule"] != "unmatched", **m,
+                   nearest_sc_n=min(sc, key=lambda p: abs(p["mean_tokens"] - t))["n"] if sc else None)
+        res["delta_vs_sc"] = res["accuracy"] - m["sc_accuracy"] if m["sc_accuracy"] is not None and res["accuracy"] is not None else None
         out[label] = res
     return out
+
+
+def bootstrap_vs_sc(arm_rows: list, sc_rows: list, reps: int = 2000, seed: int = 20261216, tol: float = 0.10) -> dict:
+    """Paired bootstrap over tasks of (arm accuracy - matched SC accuracy). Arm and SC rows must cover the same task ids.
+    Every resample rebuilds the SC prefix curve and re-applies the matching rule, so interpolation uncertainty is included.
+    Resamples where the arm is unmatched are counted and excluded from the interval."""
+    import random
+    by = {r["id"]: r for r in sc_rows}
+    pairs = [(r, by[r["id"]]) for r in arm_rows if r["id"] in by]
+    rng = random.Random(seed)
+    deltas, unmatched = [], 0
+    for _ in range(reps):
+        sample = [pairs[rng.randrange(len(pairs))] for _ in pairs]
+        a = [x for x, _ in sample]
+        t = sum(r["cost"]["tokens"] for r in a) / len(a)
+        m = match_one(t, sc_points([y for _, y in sample]), tol)
+        if m["sc_accuracy"] is None:
+            unmatched += 1
+            continue
+        deltas.append(sum(r["correct"] for r in a) / len(a) - m["sc_accuracy"])
+    deltas.sort()
+    q = lambda p: deltas[min(len(deltas) - 1, int(p * len(deltas)))] if deltas else None  # noqa: E731
+    return dict(reps=reps, unmatched_resamples=unmatched, delta_ci95=[q(0.025), q(0.975)], delta_median=q(0.5))
 
 
 def _protocol_arm(d: Path, label: str) -> dict:

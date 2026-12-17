@@ -189,6 +189,19 @@ class AnalysisTests(unittest.TestCase):
         self.assertAlmostEqual(r["debate"]["delta_vs_sc"], 0.075)
         self.assertEqual((r["cheap"]["sc_n"], r["cheap"]["in_range"]), (1, True))
         self.assertEqual((r["pricey"]["in_range"], r["pricey"]["sc_accuracy"], r["pricey"]["nearest_sc_n"]), (False, None, 5))
+        r = ca.match_equal_budget(dict(edge=dict(mean_tokens=540, accuracy=0.8), near=dict(mean_tokens=290, accuracy=0.7)), sc)
+        self.assertEqual((r["edge"]["rule"], r["edge"]["sc_n"]), ("within_tolerance", 5))   # end point within 10%
+        self.assertEqual((r["near"]["rule"], r["near"]["sc_n"]), ("within_tolerance", 3))   # nearest point beats interpolation
+        self.assertEqual(r["near"]["sc_accuracy"], 0.65)
+
+    def test_bootstrap_vs_sc(self):
+        ev = dict(prompt_tokens=50, completion_tokens=50)
+        sc_rows = [dict(id=str(i), gold="1", candidates=[dict(answer=1), dict(answer=1)], events=[ev, ev], correct=True,
+                        cost=dict(tokens=200)) for i in range(20)]
+        arm = [dict(id=str(i), correct=i % 2 == 0, cost=dict(tokens=200)) for i in range(20)]
+        b = ca.bootstrap_vs_sc(arm, sc_rows, reps=200)
+        self.assertEqual(b["unmatched_resamples"], 0)
+        self.assertLess(b["delta_ci95"][1], 0)  # arm 50% vs SC 100%
 
     def test_sc_points_from_prefixes(self):
         ev = dict(prompt_tokens=10, completion_tokens=5)
