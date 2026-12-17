@@ -173,7 +173,7 @@ class DocumentDomain(Domain):
     name = "documents"
     MODES = ("provenance", "legacy")
 
-    def __init__(self, abstention_verified: bool = False, verification: str = "provenance"):
+    def __init__(self, abstention_verified: bool = False, verification: str = "legacy"):  # legacy default keeps earlier configs reproducible
         if verification not in self.MODES:
             raise ValueError(f"verification must be one of {self.MODES}")
         self.abstention_verified, self.verification = abstention_verified, verification
