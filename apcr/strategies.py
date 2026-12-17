@@ -159,13 +159,19 @@ class SequentialRefine(Strategy):
 
 
 class IndependentSampling(Strategy):
-    """n independent samples, plurality vote (self-consistency). With n=1 and temperature 0 this is Direct."""
+    """n independent samples, plurality vote (self-consistency). With n=1 and temperature 0 this is Direct.
+    `structured` + `record_verify`: ask for the structured note and record ground-truth-free verification on every
+    sample WITHOUT using it in the vote (a sample pool for offline replay of verifier and stopping policies)."""
     name = "independent_sampling"
 
     def _run(self, task, ledger):
-        n = self.params.get("n", 5)
-        args = [(task, ledger, f"w{i}", self.seed * 1000 + i, False) for i in range(n)]
+        n, structured = self.params.get("n", 5), self.params.get("structured", False)
+        args = [(task, ledger, f"w{i}", self.seed * 1000 + i, structured) for i in range(n)]
         cands, exhausted = self._parallel(self._solve, args)
+        if self.params.get("record_verify", False):
+            for c in cands:
+                if c.answer is not None:
+                    c.verified, c.verify_detail = self.domain.verify(task, c)
         reason = "budget" if exhausted else "all_samples"
         best, top, second = _vote(cands, self.domain)
         abstain = best is None or (self.params.get("abstain_on_tie", False) and top == second)
@@ -260,7 +266,88 @@ class APCR(Strategy):
         return Outcome(answer, abstain, reason, [_cand_dict(c, self.domain) for c in cands], decisions)
 
 
-REGISTRY = {s.name: s for s in (Direct, SequentialRefine, IndependentSampling, APCR)}
+def _refine_messages(domain, task, previous, structured):
+    import inspect
+    if structured and "structured" in inspect.signature(domain.refine_messages).parameters:
+        return domain.refine_messages(task, previous, structured=True)
+    return domain.refine_messages(task, previous)
+
+
+class Escalate(Strategy):
+    """Adaptive escalation: spend more only when a ground-truth-free check fails.
+
+    Stage 1: one greedy (temperature 0) structured solution; stop if it verifies.
+    Stage 2: up to `refine_rounds` self-review rounds (temperature 0, structured); stop as soon as one verifies
+             (or, with `accept_converged`, when the answer is unchanged by a review, as the refinement baseline does).
+    Stage 3: independent structured samples at the configured temperature, `step` at a time, up to `parallel_max`;
+             stop once `parallel_agree` verified candidates (all stages) share one answer.
+    Decision: the answer with the most verified support; if nothing verified, plain plurality over every candidate
+    (`fallback`), or abstain with fallback='abstain'. Without a verifying domain this degenerates to refine + vote.
+    """
+    name = "escalate"
+    DEFAULTS = dict(refine_rounds=1, parallel_max=6, step=2, parallel_agree=1, accept_converged=False, fallback="plurality")
+
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        self.params = {**self.DEFAULTS, **self.params}
+
+    def _verify(self, task, c):
+        if c.answer is not None:
+            c.verified, c.verify_detail = self.domain.verify(task, c)
+        return c
+
+    def _run(self, task, ledger):
+        p, greedy = self.params, Gen(0.0, self.gen.max_tokens)
+        cands, stages = [], []
+
+        def done(reason):
+            pool = [c for c in cands if c.verified]
+            best, support, _ = _vote(pool, self.domain)
+            if best is None and p["fallback"] == "plurality":
+                best, support, _ = _vote(cands, self.domain)
+            answer = None if best is None else next(c.answer for c in cands if c.answer is not None and self.domain.key(c.answer) == best)
+            return Outcome(answer, answer is None, reason, [_cand_dict(c, self.domain) for c in cands], stages)
+
+        try:
+            cur = self._verify(task, self._solve(task, ledger, "direct", self.seed, True, gen=greedy))
+        except BudgetExceeded:
+            return done("budget")
+        cands.append(cur)
+        stages.append(dict(stage="direct", verified=bool(cur.verified)))
+        if cur.verified:
+            return done("direct_verified")
+        for r in range(p["refine_rounds"]):
+            try:
+                nxt = self._verify(task, self._solve(task, ledger, f"refine{r + 1}", self.seed + r + 1, True,
+                                                     messages=_refine_messages(self.domain, task, cur, True), gen=greedy))
+            except BudgetExceeded:
+                return done("budget")
+            cands.append(nxt)
+            same = nxt.answer is not None and cur.answer is not None and self.domain.key(nxt.answer) == self.domain.key(cur.answer)
+            stages.append(dict(stage=f"refine{r + 1}", verified=bool(nxt.verified), unchanged=same))
+            if nxt.verified:
+                return done("refine_verified")
+            if p["accept_converged"] and same:
+                return done("refine_converged")
+            if nxt.answer is not None:
+                cur = nxt
+        wid = 0
+        while wid < p["parallel_max"]:
+            width = min(p["step"], p["parallel_max"] - wid)
+            args = [(task, ledger, f"p{wid + i}", self.seed * 1000 + wid + i, True) for i in range(width)]
+            wid += width
+            new, exhausted = self._parallel(self._solve, args)
+            cands += [self._verify(task, c) for c in new]
+            best, support, _ = _vote([c for c in cands if c.verified], self.domain)
+            stages.append(dict(stage="parallel", workers=wid, best=str(best), verified_support=support))
+            if best is not None and support >= p["parallel_agree"]:
+                return done("parallel_verified")
+            if exhausted:
+                return done("budget")
+        return done("parallel_exhausted")
+
+
+REGISTRY = {s.name: s for s in (Direct, SequentialRefine, IndependentSampling, APCR, Escalate)}
 
 
 def build(cfg: dict, model: Model, domain: Domain) -> Strategy:

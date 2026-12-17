@@ -51,7 +51,9 @@ def _check(v: Fraction) -> Fraction:
     return v
 
 
-def evaluate(expr: str) -> Fraction:
+def evaluate(expr: str, env: dict | None = None) -> Fraction:
+    """`env` maps names (earlier derivation steps) to exact values; any other name is refused."""
+    env = env or {}
     expr = expr.strip().replace("^", "**").replace("×", "*").replace("÷", "/")  # commas are argument separators, never stripped
     if len(expr) > 1000:
         raise UnsafeExpression("expression too long")
@@ -67,6 +69,8 @@ def evaluate(expr: str) -> Fraction:
             return ev(n.body)
         if isinstance(n, ast.Constant) and type(n.value) in (int, float):
             return _check(Fraction(str(n.value)) if isinstance(n.value, float) else Fraction(n.value))
+        if isinstance(n, ast.Name) and n.id in env:
+            return env[n.id]
         if isinstance(n, ast.UnaryOp) and isinstance(n.op, (ast.USub, ast.UAdd)):
             v = ev(n.operand)
             return -v if isinstance(n.op, ast.USub) else v
