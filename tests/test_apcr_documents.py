@@ -426,7 +426,7 @@ class StrataAndDensity(unittest.TestCase):
 
 class Provenance(unittest.TestCase):
     def setUp(self):
-        self.d = DocumentDomain()
+        self.d = DocumentDomain(verification="provenance")
         self.tasks = load_tasks(dict(source="documents", seed=1, documents=[dict(words=2000)], token_budget=6000))
         self.by = {t.gold["type"]: t for t in self.tasks}
         self.tab = self.tasks[0].public_data["sentences"]
