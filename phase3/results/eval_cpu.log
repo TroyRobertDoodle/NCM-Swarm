@@ -1,0 +1,671 @@
+C N33 --device cpu --precision fp32
+C N33 100/320
+C N33 200/320
+C N33 300/320
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{"set": "C", "arm": "N33", "n": 320, "exact": 318, "incorrect_accepts": 0, "abstain": 2, "mean_ms": 309.86595749984644, "mean_candidates": 1.9, "p50_ms": 206.48164999875007, "p95_ms": 689.0617650011337, "p99_ms": 3265.1423649990134, "max_ms": 4099.945400001161}
+O N33 --device cpu --precision fp32
+O N33 100/320
+O N33 200/320
+O N33 300/320
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{"set": "O", "arm": "N33", "n": 320, "exact": 316, "incorrect_accepts": 0, "abstain": 4, "mean_ms": 308.5026778124188, "mean_candidates": 2.0625, "p50_ms": 195.30510000004142, "p95_ms": 660.4227400017407, "p99_ms": 3512.159102998703, "max_ms": 4310.896699997102}
+A N33 --device cpu --precision fp32
+A N33 100/2000
+A N33 200/2000
+A N33 300/2000
+A N33 400/2000
+A N33 500/2000
+A N33 600/2000
+A N33 700/2000
+A N33 800/2000
+A N33 900/2000
+A N33 1000/2000
+A N33 1100/2000
+A N33 1200/2000
+A N33 1300/2000
+A N33 1400/2000
+A N33 1500/2000
+A N33 1600/2000
+A N33 1700/2000
+A N33 1800/2000
+A N33 1900/2000
+A N33 2000/2000
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{"set": "A", "arm": "N33", "n": 2000, "exact": 1972, "incorrect_accepts": 0, "abstain": 28, "mean_ms": 358.2755047500341, "mean_candidates": 2.13, "p50_ms": 219.91010000056121, "p95_ms": 844.5913950023165, "p99_ms": 4480.3682920016945, "max_ms": 5295.557400000689}
+A N1 --device cpu --precision fp32
+A N1 100/2000
+A N1 200/2000
+A N1 300/2000
+A N1 400/2000
+A N1 500/2000
+A N1 600/2000
+A N1 700/2000
+A N1 800/2000
+A N1 900/2000
+A N1 1000/2000
+A N1 1100/2000
+A N1 1200/2000
+A N1 1300/2000
+A N1 1400/2000
+A N1 1500/2000
+A N1 1600/2000
+A N1 1700/2000
+A N1 1800/2000
+A N1 1900/2000
+A N1 2000/2000
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{"set": "A", "arm": "N1", "n": 2000, "exact": 1799, "incorrect_accepts": 0, "abstain": 201, "mean_ms": 227.646047249973, "mean_candidates": 1.0, "p50_ms": 216.28690000034112, "p95_ms": 292.4335499988956, "p99_ms": 342.0844000010766, "max_ms": 3855.807600000844}
+A C256 --device cpu --precision fp32
+A C256 100/2000
+A C256 200/2000
+A C256 300/2000
+A C256 400/2000
+A C256 500/2000
+A C256 600/2000
+A C256 700/2000
+A C256 800/2000
+A C256 900/2000
+A C256 1000/2000
+A C256 1100/2000
+A C256 1200/2000
+A C256 1300/2000
+A C256 1400/2000
+A C256 1500/2000
+A C256 1600/2000
+A C256 1700/2000
+A C256 1800/2000
+A C256 1900/2000
+A C256 2000/2000
+{"set": "A", "arm": "C256", "n": 2000, "exact": 1934, "incorrect_accepts": 0, "abstain": 66, "mean_ms": 0.5290586499813799, "mean_candidates": 0.0, "p50_ms": 0.43415000072855037, "p95_ms": 1.1053650016037864, "p99_ms": 1.3784690002648858, "max_ms": 2.48259999716538}
+A N5 --device cpu --precision fp32
+A N5 100/2000
+A N5 200/2000
+A N5 300/2000
+A N5 400/2000
+A N5 500/2000
+A N5 600/2000
+A N5 700/2000
+A N5 800/2000
+A N5 900/2000
+A N5 1000/2000
+A N5 1100/2000
+A N5 1200/2000
+A N5 1300/2000
+A N5 1400/2000
+A N5 1500/2000
+A N5 1600/2000
+A N5 1700/2000
+A N5 1800/2000
+A N5 1900/2000
+A N5 2000/2000
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{"set": "A", "arm": "N5", "n": 2000, "exact": 1920, "incorrect_accepts": 0, "abstain": 80, "mean_ms": 256.9764313000233, "mean_candidates": 1.402, "p50_ms": 202.914099998452, "p95_ms": 677.0277000015994, "p99_ms": 819.4000860021697, "max_ms": 1004.5769999996992}
+A N9 --device cpu --precision fp32
+A N9 100/2000
+A N9 200/2000
+A N9 300/2000
+A N9 400/2000
+A N9 500/2000
+A N9 600/2000
+A N9 700/2000
+A N9 800/2000
+A N9 900/2000
+A N9 1000/2000
+A N9 1100/2000
+A N9 1200/2000
+A N9 1300/2000
+A N9 1400/2000
+A N9 1500/2000
+A N9 1600/2000
+A N9 1700/2000
+A N9 1800/2000
+A N9 1900/2000
+A N9 2000/2000
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{"set": "A", "arm": "N9", "n": 2000, "exact": 1942, "incorrect_accepts": 0, "abstain": 58, "mean_ms": 298.5873358999416, "mean_candidates": 1.562, "p50_ms": 208.8427500002581, "p95_ms": 964.5247550022759, "p99_ms": 1441.962321997307, "max_ms": 2060.0820999970892}
+A N17 --device cpu --precision fp32
+A N17 100/2000
+A N17 200/2000
+A N17 300/2000
+A N17 400/2000
+A N17 500/2000
+A N17 600/2000
+A N17 700/2000
+A N17 800/2000
+A N17 900/2000
+A N17 1000/2000
+A N17 1100/2000
+A N17 1200/2000
+A N17 1300/2000
+A N17 1400/2000
+A N17 1500/2000
+A N17 1600/2000
+A N17 1700/2000
+A N17 1800/2000
+A N17 1900/2000
+A N17 2000/2000
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{"set": "A", "arm": "N17", "n": 2000, "exact": 1958, "incorrect_accepts": 0, "abstain": 42, "mean_ms": 373.77035344999973, "mean_candidates": 1.794, "p50_ms": 243.41629999980796, "p95_ms": 1003.5477199988236, "p99_ms": 2802.427258002317, "max_ms": 3213.283599998249}
+A N65 --device cpu --precision fp32
+A N65 100/2000
+A N65 200/2000
+A N65 300/2000
+A N65 400/2000
+A N65 500/2000
+A N65 600/2000
+A N65 700/2000
+A N65 800/2000
+A N65 900/2000
+A N65 1000/2000
+A N65 1100/2000
+A N65 1200/2000
+A N65 1300/2000
+A N65 1400/2000
+A N65 1500/2000
+A N65 1600/2000
+A N65 1700/2000
+A N65 1800/2000
+A N65 1900/2000
+A N65 2000/2000
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{"set": "A", "arm": "N65", "n": 2000, "exact": 1980, "incorrect_accepts": 0, "abstain": 20, "mean_ms": 469.1732771999523, "mean_candidates": 2.578, "p50_ms": 230.24305000035383, "p95_ms": 889.1569599989451, "p99_ms": 9419.374395001141, "max_ms": 10751.92529999913}
+A N97 --device cpu --precision fp32
+A N97 100/2000
+A N97 200/2000
+A N97 300/2000
+A N97 400/2000
+A N97 500/2000
+A N97 600/2000
+A N97 700/2000
+A N97 800/2000
+A N97 900/2000
+A N97 1000/2000
+A N97 1100/2000
+A N97 1200/2000
+A N97 1300/2000
+A N97 1400/2000
+A N97 1500/2000
+A N97 1600/2000
+A N97 1700/2000
+A N97 1800/2000
+A N97 1900/2000
+A N97 2000/2000
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{"set": "A", "arm": "N97", "n": 2000, "exact": 1987, "incorrect_accepts": 0, "abstain": 13, "mean_ms": 522.3805192500022, "mean_candidates": 2.898, "p50_ms": 230.93885000162118, "p95_ms": 907.5081149991091, "p99_ms": 10914.327669002787, "max_ms": 16039.470199997595}
+A N129 --device cpu --precision fp32
+A N129 100/2000
+A N129 200/2000
+A N129 300/2000
+A N129 400/2000
+A N129 500/2000
+A N129 600/2000
+A N129 700/2000
+A N129 800/2000
+A N129 900/2000
+A N129 1000/2000
+A N129 1100/2000
+A N129 1200/2000
+A N129 1300/2000
+A N129 1400/2000
+A N129 1500/2000
+A N129 1600/2000
+A N129 1700/2000
+A N129 1800/2000
+A N129 1900/2000
+A N129 2000/2000
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{"set": "A", "arm": "N129", "n": 2000, "exact": 1988, "incorrect_accepts": 0, "abstain": 12, "mean_ms": 557.0947263999824, "mean_candidates": 3.106, "p50_ms": 238.3125000014843, "p95_ms": 927.8525600020654, "p99_ms": 10975.183346000593, "max_ms": 21974.513500001194}
+A H129 --device cpu --precision fp32
+A H129 100/2000
+A H129 200/2000
+A H129 300/2000
+A H129 400/2000
+A H129 500/2000
+A H129 600/2000
+A H129 700/2000
+A H129 800/2000
+A H129 900/2000
+A H129 1000/2000
+A H129 1100/2000
+A H129 1200/2000
+A H129 1300/2000
+A H129 1400/2000
+A H129 1500/2000
+A H129 1600/2000
+A H129 1700/2000
+A H129 1800/2000
+A H129 1900/2000
+A H129 2000/2000
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{"set": "A", "arm": "H129", "n": 2000, "exact": 1992, "incorrect_accepts": 0, "abstain": 8, "mean_ms": 362.9278795499594, "mean_candidates": 2.166, "p50_ms": 201.85155000035593, "p95_ms": 342.3054250000859, "p99_ms": 3707.7294550033544, "max_ms": 21411.778099998628}
+A C16 --device cpu --precision fp32
+A C16 100/2000
+A C16 200/2000
+A C16 300/2000
+A C16 400/2000
+A C16 500/2000
+A C16 600/2000
+A C16 700/2000
+A C16 800/2000
+A C16 900/2000
+A C16 1000/2000
+A C16 1100/2000
+A C16 1200/2000
+A C16 1300/2000
+A C16 1400/2000
+A C16 1500/2000
+A C16 1600/2000
+A C16 1700/2000
+A C16 1800/2000
+A C16 1900/2000
+A C16 2000/2000
+{"set": "A", "arm": "C16", "n": 2000, "exact": 0, "incorrect_accepts": 0, "abstain": 2000, "mean_ms": 0.18514660003347672, "mean_candidates": 0.0, "p50_ms": 0.17765000120562036, "p95_ms": 0.2635149983689189, "p99_ms": 0.3665230003753095, "max_ms": 0.8217000031436328}
+A C64 --device cpu --precision fp32
+A C64 100/2000
+A C64 200/2000
+A C64 300/2000
+A C64 400/2000
+A C64 500/2000
+A C64 600/2000
+A C64 700/2000
+A C64 800/2000
+A C64 900/2000
+A C64 1000/2000
+A C64 1100/2000
+A C64 1200/2000
+A C64 1300/2000
+A C64 1400/2000
+A C64 1500/2000
+A C64 1600/2000
+A C64 1700/2000
+A C64 1800/2000
+A C64 1900/2000
+A C64 2000/2000
+{"set": "A", "arm": "C64", "n": 2000, "exact": 1045, "incorrect_accepts": 0, "abstain": 955, "mean_ms": 0.3843797999834351, "mean_candidates": 0.0, "p50_ms": 0.361700000212295, "p95_ms": 0.5503199992745067, "p99_ms": 0.6774179994317819, "max_ms": 1.1081000011472497}
+A C1024 --device cpu --precision fp32
+A C1024 100/2000
+A C1024 200/2000
+A C1024 300/2000
+A C1024 400/2000
+A C1024 500/2000
+A C1024 600/2000
+A C1024 700/2000
+A C1024 800/2000
+A C1024 900/2000
+A C1024 1000/2000
+A C1024 1100/2000
+A C1024 1200/2000
+A C1024 1300/2000
+A C1024 1400/2000
+A C1024 1500/2000
+A C1024 1600/2000
+A C1024 1700/2000
+A C1024 1800/2000
+A C1024 1900/2000
+A C1024 2000/2000
+{"set": "A", "arm": "C1024", "n": 2000, "exact": 1999, "incorrect_accepts": 0, "abstain": 1, "mean_ms": 0.5253546500462107, "mean_candidates": 0.0, "p50_ms": 0.41014999987964984, "p95_ms": 1.1124949976874632, "p99_ms": 1.9399830004113026, "max_ms": 3.752200002054451}
+A C4096 --device cpu --precision fp32
+A C4096 100/2000
+A C4096 200/2000
+A C4096 300/2000
+A C4096 400/2000
+A C4096 500/2000
+A C4096 600/2000
+A C4096 700/2000
+A C4096 800/2000
+A C4096 900/2000
+A C4096 1000/2000
+A C4096 1100/2000
+A C4096 1200/2000
+A C4096 1300/2000
+A C4096 1400/2000
+A C4096 1500/2000
+A C4096 1600/2000
+A C4096 1700/2000
+A C4096 1800/2000
+A C4096 1900/2000
+A C4096 2000/2000
+{"set": "A", "arm": "C4096", "n": 2000, "exact": 2000, "incorrect_accepts": 0, "abstain": 0, "mean_ms": 0.5222449499942741, "mean_candidates": 0.0, "p50_ms": 0.4092500003025634, "p95_ms": 1.0967600008370935, "p99_ms": 2.071291001811914, "max_ms": 4.162299999734387}
+A Cfull --device cpu --precision fp32
+A Cfull 100/2000
+A Cfull 200/2000
+A Cfull 300/2000
+A Cfull 400/2000
+A Cfull 500/2000
+A Cfull 600/2000
+A Cfull 700/2000
+A Cfull 800/2000
+A Cfull 900/2000
+A Cfull 1000/2000
+A Cfull 1100/2000
+A Cfull 1200/2000
+A Cfull 1300/2000
+A Cfull 1400/2000
+A Cfull 1500/2000
+A Cfull 1600/2000
+A Cfull 1700/2000
+A Cfull 1800/2000
+A Cfull 1900/2000
+A Cfull 2000/2000
+{"set": "A", "arm": "Cfull", "n": 2000, "exact": 2000, "incorrect_accepts": 0, "abstain": 0, "mean_ms": 0.25729130004765466, "mean_candidates": 0.0, "p50_ms": 0.18900000213761814, "p95_ms": 0.6095749989981413, "p99_ms": 1.1094259978926855, "max_ms": 2.1601999978884123}
+B N33 --device cpu --precision fp32
+B N33 100/1360
+B N33 200/1360
+B N33 300/1360
+B N33 400/1360
+B N33 500/1360
+B N33 600/1360
+B N33 700/1360
+B N33 800/1360
+B N33 900/1360
+B N33 1000/1360
+B N33 1100/1360
+B N33 1200/1360
+B N33 1300/1360
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{"set": "B", "arm": "N33", "n": 1360, "exact": 1344, "incorrect_accepts": 0, "abstain": 16, "mean_ms": 309.0709265441573, "mean_candidates": 1.9088235294117648, "p50_ms": 202.06379999763158, "p95_ms": 673.8128299984965, "p99_ms": 3639.3940760023183, "max_ms": 5427.206199998182}
+B N1 --device cpu --precision fp32
+B N1 100/1360
+B N1 200/1360
+B N1 300/1360
+B N1 400/1360
+B N1 500/1360
+B N1 600/1360
+B N1 700/1360
+B N1 800/1360
+B N1 900/1360
+B N1 1000/1360
+B N1 1100/1360
+B N1 1200/1360
+B N1 1300/1360
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{"set": "B", "arm": "N1", "n": 1360, "exact": 1231, "incorrect_accepts": 0, "abstain": 129, "mean_ms": 209.42021441177639, "mean_candidates": 1.0, "p50_ms": 200.1290500011237, "p95_ms": 268.5314649999782, "p99_ms": 317.4742289995629, "max_ms": 434.5513000007486}
+B C256 --device cpu --precision fp32
+B C256 100/1360
+B C256 200/1360
+B C256 300/1360
+B C256 400/1360
+B C256 500/1360
+B C256 600/1360
+B C256 700/1360
+B C256 800/1360
+B C256 900/1360
+B C256 1000/1360
+B C256 1100/1360
+B C256 1200/1360
+B C256 1300/1360
+{"set": "B", "arm": "C256", "n": 1360, "exact": 1307, "incorrect_accepts": 0, "abstain": 53, "mean_ms": 0.5258508823504492, "mean_candidates": 0.0, "p50_ms": 0.4239999998389976, "p95_ms": 1.0903200001848745, "p99_ms": 1.4126230017427603, "max_ms": 2.0848000021942426}
+B N5 --device cpu --precision fp32
+B N5 100/1360
+B N5 200/1360
+B N5 300/1360
+B N5 400/1360
+B N5 500/1360
+B N5 600/1360
+B N5 700/1360
+B N5 800/1360
+B N5 900/1360
+B N5 1000/1360
+B N5 1100/1360
+B N5 1200/1360
+B N5 1300/1360
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{"set": "B", "arm": "N5", "n": 1360, "exact": 1318, "incorrect_accepts": 0, "abstain": 42, "mean_ms": 261.74273727943887, "mean_candidates": 1.3794117647058823, "p50_ms": 205.51510000041162, "p95_ms": 668.0393650005499, "p99_ms": 896.3915050022844, "max_ms": 1204.8321000002034}
+B N9 --device cpu --precision fp32
+B N9 100/1360
+B N9 200/1360
+B N9 300/1360
+B N9 400/1360
+B N9 500/1360
+B N9 600/1360
+B N9 700/1360
+B N9 800/1360
+B N9 900/1360
+B N9 1000/1360
+B N9 1100/1360
+B N9 1200/1360
+B N9 1300/1360
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{"set": "B", "arm": "N9", "n": 1360, "exact": 1333, "incorrect_accepts": 0, "abstain": 27, "mean_ms": 288.87631911763543, "mean_candidates": 1.5029411764705882, "p50_ms": 221.89095000067027, "p95_ms": 795.0747999997474, "p99_ms": 1361.0911080000371, "max_ms": 1722.7884999992966}
+B N17 --device cpu --precision fp32
+B N17 100/1360
+B N17 200/1360
+B N17 300/1360
+B N17 400/1360
+B N17 500/1360
+B N17 600/1360
+B N17 700/1360
+B N17 800/1360
+B N17 900/1360
+B N17 1000/1360
+B N17 1100/1360
+B N17 1200/1360
+B N17 1300/1360
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{"set": "B", "arm": "N17", "n": 1360, "exact": 1339, "incorrect_accepts": 0, "abstain": 21, "mean_ms": 317.7584112499784, "mean_candidates": 1.661764705882353, "p50_ms": 222.5225499987573, "p95_ms": 800.4152899990004, "p99_ms": 2383.7519009997054, "max_ms": 2704.6355999991647}
+B N65 --device cpu --precision fp32
+B N65 100/1360
+B N65 200/1360
+B N65 300/1360
+B N65 400/1360
+B N65 500/1360
+B N65 600/1360
+B N65 700/1360
+B N65 800/1360
+B N65 900/1360
+B N65 1000/1360
+B N65 1100/1360
+B N65 1200/1360
+B N65 1300/1360
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{"set": "B", "arm": "N65", "n": 1360, "exact": 1347, "incorrect_accepts": 0, "abstain": 13, "mean_ms": 397.0299370588263, "mean_candidates": 2.2852941176470587, "p50_ms": 219.56505000161997, "p95_ms": 786.492475000523, "p99_ms": 9092.603496998969, "max_ms": 9330.389599999762}
+B N97 --device cpu --precision fp32
+B N97 100/1360
+B N97 200/1360
+B N97 300/1360
+B N97 400/1360
+B N97 500/1360
+B N97 600/1360
+B N97 700/1360
+B N97 800/1360
+B N97 900/1360
+B N97 1000/1360
+B N97 1100/1360
+B N97 1200/1360
+B N97 1300/1360
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{"set": "B", "arm": "N97", "n": 1360, "exact": 1350, "incorrect_accepts": 0, "abstain": 10, "mean_ms": 425.1864208088698, "mean_candidates": 2.5911764705882354, "p50_ms": 217.5408499988407, "p95_ms": 785.0625750010295, "p99_ms": 7676.868404000922, "max_ms": 15096.829599999182}
+B N129 --device cpu --precision fp32
+B N129 100/1360
+B N129 200/1360
+B N129 300/1360
+B N129 400/1360
+B N129 500/1360
+B N129 600/1360
+B N129 700/1360
+B N129 800/1360
+B N129 900/1360
+B N129 1000/1360
+B N129 1100/1360
+B N129 1200/1360
+B N129 1300/1360
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{"set": "B", "arm": "N129", "n": 1360, "exact": 1350, "incorrect_accepts": 0, "abstain": 10, "mean_ms": 416.9619616912154, "mean_candidates": 2.8264705882352943, "p50_ms": 198.93814999886672, "p95_ms": 664.0303749994928, "p99_ms": 8334.895365002114, "max_ms": 18415.73580000113}
+B H129 --device cpu --precision fp32
+B H129 100/1360
+B H129 200/1360
+B H129 300/1360
+B H129 400/1360
+B H129 500/1360
+B H129 600/1360
+B H129 700/1360
+B H129 800/1360
+B H129 900/1360
+B H129 1000/1360
+B H129 1100/1360
+B H129 1200/1360
+B H129 1300/1360
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{"set": "B", "arm": "H129", "n": 1360, "exact": 1350, "incorrect_accepts": 0, "abstain": 10, "mean_ms": 340.99970632346947, "mean_candidates": 2.364705882352941, "p50_ms": 189.4427999995969, "p95_ms": 222.81669500080156, "p99_ms": 4942.659413001376, "max_ms": 14920.583800001623}
+B C16 --device cpu --precision fp32
+B C16 100/1360
+B C16 200/1360
+B C16 300/1360
+B C16 400/1360
+B C16 500/1360
+B C16 600/1360
+B C16 700/1360
+B C16 800/1360
+B C16 900/1360
+B C16 1000/1360
+B C16 1100/1360
+B C16 1200/1360
+B C16 1300/1360
+{"set": "B", "arm": "C16", "n": 1360, "exact": 0, "incorrect_accepts": 0, "abstain": 1360, "mean_ms": 0.18263639705283446, "mean_candidates": 0.0, "p50_ms": 0.17689999913272914, "p95_ms": 0.25429999750485877, "p99_ms": 0.3410339987385675, "max_ms": 0.7703999981458765}
+B C64 --device cpu --precision fp32
+B C64 100/1360
+B C64 200/1360
+B C64 300/1360
+B C64 400/1360
+B C64 500/1360
+B C64 600/1360
+B C64 700/1360
+B C64 800/1360
+B C64 900/1360
+B C64 1000/1360
+B C64 1100/1360
+B C64 1200/1360
+B C64 1300/1360
+{"set": "B", "arm": "C64", "n": 1360, "exact": 740, "incorrect_accepts": 0, "abstain": 620, "mean_ms": 0.3899533088770113, "mean_candidates": 0.0, "p50_ms": 0.36420000105863437, "p95_ms": 0.5560349991355906, "p99_ms": 0.9075630010192993, "max_ms": 2.173100001527928}
+B C1024 --device cpu --precision fp32
+B C1024 100/1360
+B C1024 200/1360
+B C1024 300/1360
+B C1024 400/1360
+B C1024 500/1360
+B C1024 600/1360
+B C1024 700/1360
+B C1024 800/1360
+B C1024 900/1360
+B C1024 1000/1360
+B C1024 1100/1360
+B C1024 1200/1360
+B C1024 1300/1360
+{"set": "B", "arm": "C1024", "n": 1360, "exact": 1360, "incorrect_accepts": 0, "abstain": 0, "mean_ms": 0.508413235328429, "mean_candidates": 0.0, "p50_ms": 0.40685000021767337, "p95_ms": 1.0665649993825352, "p99_ms": 1.8624159984756268, "max_ms": 3.2107000006362796}
+B C4096 --device cpu --precision fp32
+B C4096 100/1360
+B C4096 200/1360
+B C4096 300/1360
+B C4096 400/1360
+B C4096 500/1360
+B C4096 600/1360
+B C4096 700/1360
+B C4096 800/1360
+B C4096 900/1360
+B C4096 1000/1360
+B C4096 1100/1360
+B C4096 1200/1360
+B C4096 1300/1360
+{"set": "B", "arm": "C4096", "n": 1360, "exact": 1360, "incorrect_accepts": 0, "abstain": 0, "mean_ms": 0.5122818382514036, "mean_candidates": 0.0, "p50_ms": 0.40669999907549936, "p95_ms": 1.0352049990615342, "p99_ms": 1.771824999450475, "max_ms": 2.784500000416301}
+B Cfull --device cpu --precision fp32
+B Cfull 100/1360
+B Cfull 200/1360
+B Cfull 300/1360
+B Cfull 400/1360
+B Cfull 500/1360
+B Cfull 600/1360
+B Cfull 700/1360
+B Cfull 800/1360
+B Cfull 900/1360
+B Cfull 1000/1360
+B Cfull 1100/1360
+B Cfull 1200/1360
+B Cfull 1300/1360
+{"set": "B", "arm": "Cfull", "n": 1360, "exact": 1360, "incorrect_accepts": 0, "abstain": 0, "mean_ms": 0.24905000004764588, "mean_candidates": 0.0, "p50_ms": 0.18894999993790407, "p95_ms": 0.5613450028249645, "p99_ms": 1.019548001859221, "max_ms": 1.5480999973078724}
+A N33-repeat --device cpu --precision fp32
+A N33-repeat 100/2000
+A N33-repeat 200/2000
+A N33-repeat 300/2000
+A N33-repeat 400/2000
+A N33-repeat 500/2000
+A N33-repeat 600/2000
+A N33-repeat 700/2000
+A N33-repeat 800/2000
+A N33-repeat 900/2000
+A N33-repeat 1000/2000
+A N33-repeat 1100/2000
+A N33-repeat 1200/2000
+A N33-repeat 1300/2000
+A N33-repeat 1400/2000
+A N33-repeat 1500/2000
+A N33-repeat 1600/2000
+A N33-repeat 1700/2000
+A N33-repeat 1800/2000
+A N33-repeat 1900/2000
+A N33-repeat 2000/2000
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{"set": "A", "arm": "N33-repeat", "n": 2000, "exact": 1972, "incorrect_accepts": 0, "abstain": 28, "mean_ms": 307.41344785001644, "mean_candidates": 2.13, "p50_ms": 190.994150001643, "p95_ms": 640.2461650015538, "p99_ms": 3445.712182997522, "max_ms": 3592.5180000012915}
