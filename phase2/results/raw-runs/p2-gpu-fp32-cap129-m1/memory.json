@@ -1,0 +1,19 @@
+{
+  "args": [
+    "bench",
+    "--device",
+    "cuda",
+    "--precision",
+    "fp32",
+    "--cap",
+    "129",
+    "--out",
+    "runs/p2-gpu-fp32-cap129-m1"
+  ],
+  "checkout": "C:\\Users\\USER\\AppData\\Local\\Temp\\p2\\m1",
+  "peak_working_set_bytes": 1346793472,
+  "peak_pagefile_bytes": 3030904832,
+  "wall_seconds": 35.1,
+  "cuda_peak_allocated_bytes": 465424896,
+  "cuda_peak_reserved_bytes": 564133888
+}

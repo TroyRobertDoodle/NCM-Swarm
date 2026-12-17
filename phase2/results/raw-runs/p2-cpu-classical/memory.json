@@ -1,0 +1,17 @@
+{
+  "args": [
+    "bench",
+    "--device",
+    "cpu",
+    "--mode",
+    "classical",
+    "--split",
+    "pooled",
+    "--out",
+    "runs/p2-cpu-classical"
+  ],
+  "checkout": "C:\\Users\\USER\\AppData\\Local\\Temp\\p2\\base",
+  "peak_working_set_bytes": 48406528,
+  "peak_pagefile_bytes": 399822848,
+  "wall_seconds": 0.6
+}
