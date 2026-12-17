@@ -1,0 +1,22 @@
+{
+  "hardware": {
+    "python": "3.12.10",
+    "system": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.5.5",
+    "device": "cpu",
+    "precision": "integer"
+  },
+  "mode": "classical",
+  "cap": 0,
+  "split": "pooled",
+  "n": 320,
+  "exact": 314,
+  "mismatches": 0,
+  "abstain": 6,
+  "mean_ms": 0.5202509374498732,
+  "max_ms": 2.0861000011791475,
+  "mean_candidates": 0.0,
+  "p50_ms": 0.40520000038668513,
+  "p95_ms": 1.0711400010222862,
+  "p99_ms": 1.441256000125577
+}

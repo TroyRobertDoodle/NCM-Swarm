@@ -1,0 +1,19 @@
+{
+  "args": [
+    "bench",
+    "--device",
+    "cpu",
+    "--mode",
+    "neural",
+    "--cap",
+    "33",
+    "--split",
+    "pooled",
+    "--out",
+    "runs/p2-cpu-fp32-neural33"
+  ],
+  "checkout": "C:\\Users\\USER\\AppData\\Local\\Temp\\ncm-base",
+  "peak_working_set_bytes": 630370304,
+  "peak_pagefile_bytes": 1158938624,
+  "wall_seconds": 129.4
+}

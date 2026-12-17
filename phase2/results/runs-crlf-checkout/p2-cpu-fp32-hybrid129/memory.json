@@ -1,0 +1,19 @@
+{
+  "args": [
+    "bench",
+    "--device",
+    "cpu",
+    "--mode",
+    "hybrid",
+    "--cap",
+    "129",
+    "--split",
+    "hybrid",
+    "--out",
+    "runs/p2-cpu-fp32-hybrid129"
+  ],
+  "checkout": "C:\\Users\\USER\\AppData\\Local\\Temp\\ncm-base",
+  "peak_working_set_bytes": 810217472,
+  "peak_pagefile_bytes": 1357500416,
+  "wall_seconds": 95.1
+}

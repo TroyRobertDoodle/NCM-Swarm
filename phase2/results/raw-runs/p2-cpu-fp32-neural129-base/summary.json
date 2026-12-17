@@ -1,0 +1,26 @@
+{
+  "hardware": {
+    "python": "3.12.10",
+    "system": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.5.5",
+    "device": "cpu",
+    "precision": "fp32",
+    "torch": "2.16.0+cpu",
+    "threads": 4,
+    "cuda": null,
+    "gpu": null
+  },
+  "mode": "neural",
+  "cap": 129,
+  "split": "pooled",
+  "n": 320,
+  "exact": 317,
+  "mismatches": 0,
+  "abstain": 3,
+  "mean_ms": 591.9610199999511,
+  "max_ms": 20263.625800000227,
+  "mean_candidates": 3.2625,
+  "p50_ms": 243.7791999991532,
+  "p95_ms": 865.791875001378,
+  "p99_ms": 16597.492677000588
+}

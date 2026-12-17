@@ -1,0 +1,43 @@
+test_caps (test_lab.Tests.test_caps) ... ok
+test_classical (test_lab.Tests.test_classical) ... ok
+test_live_cpu (test_lab.Tests.test_live_cpu) ... ok
+test_splits (test_lab.Tests.test_splits) ... ok
+test_stop (test_lab.Tests.test_stop) ... ok
+test_symmetries (test_lab.Tests.test_symmetries) ... ok
+test_units (test_lab.Tests.test_units) ... ok
+test_validation (test_lab.Tests.test_validation) ... ok
+test_clue_violating_valid_grid_is_never_accepted (test_review.Acceptance.test_clue_violating_valid_grid_is_never_accepted) ... ok
+test_first_valid_candidate_is_returned (test_review.Acceptance.test_first_valid_candidate_is_returned) ... ok
+test_fuzz_valid_matches_independent_verifier (test_review.Acceptance.test_fuzz_valid_matches_independent_verifier) ... ok
+test_helpers_agree_on_reference (test_review.Acceptance.test_helpers_agree_on_reference) ... ok
+test_valid_rejects_layout_and_dtype_errors (test_review.Acceptance.test_valid_rejects_layout_and_dtype_errors) ... ok
+test_accepted_answers_in_runs (test_review.Archive.test_accepted_answers_in_runs) ... ok
+test_history_valid_flags_agree_with_independent_verifier (test_review.Archive.test_history_valid_flags_agree_with_independent_verifier)
+Every archived candidate output (all stages, accepted or not) must have been flagged ... ok
+test_split_boards_have_unique_solutions (test_review.Archive.test_split_boards_have_unique_solutions) ... ok
+test_candidate_views_are_deterministic (test_review.Engine.test_candidate_views_are_deterministic) ... ok
+test_extended_matches_vendor_fp32 (test_review.Engine.test_extended_matches_vendor_fp32) ... ok
+test_extended_soft_embedding_is_fp32_under_bf16 (test_review.Engine.test_extended_soft_embedding_is_fp32_under_bf16) ... ok
+test_vendor_soft_embedding_is_fp32_under_bf16 (test_review.Engine.test_vendor_soft_embedding_is_fp32_under_bf16) ... ok
+test_no_reference_in_decision_path (test_review.Schedule.test_no_reference_in_decision_path) ... ok
+test_only_identity_guides_and_repair_budget (test_review.Schedule.test_only_identity_guides_and_repair_budget) ... ok
+test_widths_and_schemes (test_review.Schedule.test_widths_and_schemes) ... ok
+test_invert_round_trips_arbitrary_outputs (test_review.Symmetries.test_invert_round_trips_arbitrary_outputs)
+Not only solutions: any output, including blanks and special tokens, must map ... ok
+test_permutations_preserve_sudoku_structure (test_review.Symmetries.test_permutations_preserve_sudoku_structure)
+Every candidate view maps rows, columns and boxes onto rows, columns and boxes, ... ok
+test_views_are_distinct (test_review.Symmetries.test_views_are_distinct) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 15.038s
+
+OK
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+exit 0

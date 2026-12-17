@@ -1,0 +1,27 @@
+{
+  "hardware": {
+    "python": "3.12.10",
+    "system": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.5.5",
+    "device": "cuda",
+    "precision": "fp32",
+    "torch": "2.11.0+cu128",
+    "threads": 4,
+    "cuda": "12.8",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti"
+  },
+  "mode": "neural",
+  "cap": 33,
+  "split": "pooled",
+  "n": 320,
+  "exact": 316,
+  "mismatches": 0,
+  "abstain": 4,
+  "mean_ms": 92.72127156241368,
+  "max_ms": 427.28640000132145,
+  "mean_candidates": 2.05,
+  "p50_ms": 77.14379999924859,
+  "p95_ms": 156.7102350005371,
+  "p99_ms": 416.0480999984429,
+  "peak_allocated_bytes": 334391296
+}

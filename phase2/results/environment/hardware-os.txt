@@ -1,0 +1,18 @@
+
+
+Name                      : 12th Gen Intel(R) Core(TM) i5-12400
+NumberOfCores             : 6
+NumberOfLogicalProcessors : 12
+
+
+
+
+
+Name          : NVIDIA GeForce RTX 3060 Ti
+DriverVersion : 32.0.16.1088
+
+
+
+31.8 GB RAM
+Microsoft Windows 11 Home
+10.0.26300
