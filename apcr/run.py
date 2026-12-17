@@ -20,12 +20,19 @@ from .domain import Task
 from .models import Model, from_config
 from .safe_math import fmt
 from .strategies import build
+from .multi_agent import register as _register_multi_agent; _register_multi_agent()  # adds multi-agent arms to REGISTRY
 
 
 def load_domain(name: str):
     if name == "math":
         from .domains.math import MathDomain
         return MathDomain()
+    if name == "documents":
+        from .domains.documents import DocumentDomain
+        return DocumentDomain()
+    if name == "code":
+        from .domains.code import CodeDomain
+        return CodeDomain()
     raise ValueError(f"unknown domain {name}")
 
 
@@ -34,9 +41,16 @@ def load_tasks(src: dict) -> list[Task]:
         from .domains.math.generator import generate
         from .domains.math import load_tasks as lt
         return lt(generate(src["per_cell"], src["seed"], src.get("families"), tuple(src.get("levels", (1, 2, 3, 4)))))
+    if src["source"] == "documents":
+        from .domains.documents import load_tasks as lt
+        return lt(src)
     if src["source"] == "jsonl":
         from .domains.math import load_tasks as lt
         return lt([json.loads(l) for l in Path(src["path"]).read_text("utf-8").splitlines() if l.strip()])
+    if src["source"] in ("code_jsonl", "evalplus_jsonl"):
+        from .domains.code import load_evalplus, load_tasks as lt
+        rows = [json.loads(l) for l in Path(src["path"]).read_text("utf-8").splitlines() if l.strip()]
+        return (lt if src["source"] == "code_jsonl" else load_evalplus)(rows)
     raise ValueError(f"unknown task source {src['source']}")
 
 

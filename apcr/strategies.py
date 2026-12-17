@@ -94,11 +94,33 @@ class Strategy:
         cand.worker = worker
         return cand
 
-    def _parallel(self, fn, args: list):
+    def _map(self, fn, args: list):
+        """Ordered map over calls (parallel if concurrency > 1); fn handles budget refusals itself."""
         if self.concurrency <= 1 or len(args) <= 1:
             return [fn(*a) for a in args]
         with ThreadPoolExecutor(self.concurrency) as ex:
             return list(ex.map(lambda a: fn(*a), args))
+
+    def _parallel(self, fn, args: list):
+        """Run calls (in parallel if concurrency > 1). A call refused by the budget yields None; results already paid
+        for are kept. Returns (results without the refused ones, whether the budget refused any call)."""
+        def one(a):
+            try:
+                return fn(*a)
+            except BudgetExceeded:
+                return None
+        if self.concurrency <= 1 or len(args) <= 1:
+            out = []
+            for a in args:
+                r = one(a)
+                out.append(r)
+                if r is None:
+                    break  # serial: later calls would be refused too
+        else:
+            with ThreadPoolExecutor(self.concurrency) as ex:
+                out = list(ex.map(one, args))
+        kept = [r for r in out if r is not None]
+        return kept, len(kept) < len(args)
 
 
 class Direct(Strategy):
@@ -143,11 +165,8 @@ class IndependentSampling(Strategy):
     def _run(self, task, ledger):
         n = self.params.get("n", 5)
         args = [(task, ledger, f"w{i}", self.seed * 1000 + i, False) for i in range(n)]
-        cands, reason = [], "all_samples"
-        try:
-            cands = self._parallel(self._solve, args)
-        except BudgetExceeded:
-            reason = "budget"
+        cands, exhausted = self._parallel(self._solve, args)
+        reason = "budget" if exhausted else "all_samples"
         best, top, second = _vote(cands, self.domain)
         abstain = best is None or (self.params.get("abstain_on_tie", False) and top == second)
         answer = None if abstain else next(c.answer for c in cands if c.answer is not None and self.domain.key(c.answer) == best)
@@ -220,16 +239,15 @@ class APCR(Strategy):
                 msgs = self.domain.exchange_messages(task, self._digest(cands, rng))
             args = [(task, ledger, f"w{wid + i}", self.seed * 1000 + wid + i, p["structured"], msgs) for i in range(width)]
             wid += width
-            try:
-                new = self._parallel(self._solve, args)
-            except BudgetExceeded:
-                reason = "budget"
-                break
+            new, exhausted = self._parallel(self._solve, args)
             cands += [self._check(task, c) for c in new]
             best, support = self._support(cands)
             decisions.append(dict(workers=wid, best=str(best), support=support, distinct=len({self.domain.key(c.answer) for c in cands if c.answer is not None})))
             if p["early_stop"] and best is not None and support >= p["agree"]:
                 reason = "agreement"
+                break
+            if exhausted:
+                reason = "budget"
                 break
             if not p["adaptive"]:
                 break

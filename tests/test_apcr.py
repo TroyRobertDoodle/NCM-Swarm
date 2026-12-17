@@ -104,6 +104,7 @@ class BudgetTests(unittest.TestCase):
         self.assertEqual(o.cost["calls"], 3)
         self.assertEqual(m.calls, 3)
         self.assertEqual(o.stop_reason, "budget")
+        self.assertEqual(o.answer, 22)  # the three paid-for answers are kept and voted
 
     def test_ledger_sums(self):
         led = Ledger(Budget(max_tokens=10))

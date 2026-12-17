@@ -1,0 +1,17 @@
+{
+  "name": "multi-agent-pilot-qwen8b",
+  "purpose": "EXPLORATORY pilot: find implementation defects in the multi-agent arms and measure their cost. Not confirmatory; no claim may rest on it. Every arm has the same hard cap (max_tokens 6000 per task); call counts are set so expected spend is roughly 3-8 calls per task. Equal cost is judged after the run with python -m apcr.coordination_analysis, which places each arm on the SC curve built from the sc8 arm's prefixes (sc8 exists only to cover arms that cost more than sc5).",
+  "model": {"backend": "ollama", "name": "qwen-local", "think": false, "num_ctx": 4096},
+  "domain": "math",
+  "tasks": {"source": "generate", "per_cell": 2, "seed": 9001, "levels": [1, 2, 3, 4]},
+  "seed_base": 1000,
+  "arms": [
+    {"label": "sc5", "strategy": "independent_sampling", "n": 5, "gen": {"temperature": 0.7, "max_tokens": 900}, "budget": {"max_tokens": 6000}},
+    {"label": "sc8", "strategy": "independent_sampling", "n": 8, "gen": {"temperature": 0.7, "max_tokens": 900}, "budget": {"max_tokens": 6000}},
+    {"label": "apcr", "strategy": "apcr", "initial": 2, "step": 2, "max_workers": 8, "agree": 2, "gen": {"temperature": 0.7, "max_tokens": 900}, "budget": {"max_tokens": 6000}},
+    {"label": "debate3x1", "strategy": "debate", "n": 3, "rounds": 1, "gen": {"temperature": 0.7, "max_tokens": 900}, "budget": {"max_tokens": 6000}},
+    {"label": "critic-solver2", "strategy": "critic_solver", "rounds": 2, "gen": {"temperature": 0.0, "max_tokens": 900}, "budget": {"max_tokens": 6000}},
+    {"label": "moa4+agg", "strategy": "moa", "layers": 1, "width": 4, "gen": {"temperature": 0.7, "max_tokens": 900}, "budget": {"max_tokens": 6000}},
+    {"label": "disagree3", "strategy": "disagreement_debate", "n": 3, "rounds": 1, "gen": {"temperature": 0.7, "max_tokens": 900}, "budget": {"max_tokens": 6000}}
+  ]
+}
