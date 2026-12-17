@@ -1,0 +1,253 @@
+"""Inference strategies. Baselines (mandatory): Direct, SequentialRefine, IndependentSampling (with majority vote).
+Experimental: APCR, an adaptive controller over parallel workers with optional structured exchange and
+ground-truth-free verification. Every component of APCR can be switched off for ablations.
+
+All strategies share one model object (one loaded model; logical agents are just calls) and one Ledger per task,
+so aggregate cost (tokens, calls, backend compute time) is recorded alongside wall-clock time.
+Token limits are checked before each call; calls already in flight may overshoot by at most
+(concurrency x max_tokens). Reported spend is always the actual spend.
+"""
+import random
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
+
+from .budget import Budget, BudgetExceeded, Ledger
+from .domain import Candidate, Domain, PublicTask
+from .models import Model
+
+
+@dataclass
+class Gen:
+    temperature: float = 0.0
+    max_tokens: int = 512
+
+
+@dataclass
+class Outcome:
+    answer: object
+    abstained: bool
+    stop_reason: str
+    candidates: list = field(default_factory=list)
+    decisions: list = field(default_factory=list)
+    cost: dict = field(default_factory=dict)
+    events: list = field(default_factory=list)
+
+
+def _call(model: Model, ledger: Ledger, role: str, messages, gen: Gen, seed: int):
+    ledger.check()
+    c = model.chat(messages, temperature=gen.temperature, seed=seed, max_tokens=gen.max_tokens)
+    ledger.record(role, c)
+    return c
+
+
+def _cand_dict(c: Candidate, domain: Domain) -> dict:
+    from .safe_math import fmt
+    ans = c.answer
+    try:
+        ans = fmt(ans) if ans is not None and hasattr(ans, "denominator") else ans
+    except Exception:
+        pass
+    return dict(worker=c.worker, answer=ans, verified=c.verified, verify_detail=c.verify_detail[:200], note=c.note, text=c.text[-1500:])
+
+
+def _vote(cands: list[Candidate], domain: Domain, weight=None):
+    """Plurality over canonical keys; ties broken by earliest first appearance (deterministic)."""
+    order, tally = {}, Counter()
+    for i, c in enumerate(cands):
+        if c.answer is None:
+            continue
+        k = domain.key(c.answer)
+        order.setdefault(k, i)
+        tally[k] += weight(c) if weight else 1
+    if not tally:
+        return None, 0, 0
+    best = sorted(tally, key=lambda k: (-tally[k], order[k]))[0]
+    second = max([v for k, v in tally.items() if k != best], default=0)
+    return best, tally[best], second
+
+
+class Strategy:
+    name = "abstract"
+
+    def __init__(self, model: Model, domain: Domain, budget: Budget | None = None, gen: Gen | None = None, concurrency: int = 1,
+                 seed: int = 0, **params):
+        self.model, self.domain, self.budget, self.gen, self.concurrency, self.seed = model, domain, budget or Budget(), gen or Gen(), concurrency, seed
+        self.params = params
+
+    def config(self) -> dict:
+        return dict(strategy=self.name, gen=vars(self.gen), budget=vars(self.budget), concurrency=self.concurrency, **self.params)
+
+    def run(self, task: PublicTask) -> Outcome:
+        ledger = Ledger(self.budget)
+        try:
+            out = self._run(task, ledger)
+        except BudgetExceeded as e:  # strategies normally handle this themselves; this is the backstop
+            out = Outcome(None, True, f"budget: {e}")
+        out.cost, out.events = ledger.summary(), ledger.events
+        return out
+
+    def _solve(self, task, ledger, worker: str, seed: int, structured: bool, messages=None, gen=None) -> Candidate:
+        msgs = messages or self.domain.solve_messages(task, structured)
+        c = _call(self.model, ledger, worker, msgs, gen or self.gen, seed)
+        cand = self.domain.extract(c.text, structured)
+        cand.worker = worker
+        return cand
+
+    def _parallel(self, fn, args: list):
+        if self.concurrency <= 1 or len(args) <= 1:
+            return [fn(*a) for a in args]
+        with ThreadPoolExecutor(self.concurrency) as ex:
+            return list(ex.map(lambda a: fn(*a), args))
+
+
+class Direct(Strategy):
+    name = "direct"
+
+    def _run(self, task, ledger):
+        c = self._solve(task, ledger, "w0", self.seed, structured=False, gen=Gen(0.0, self.gen.max_tokens))
+        return Outcome(c.answer, c.answer is None, "single", [_cand_dict(c, self.domain)])
+
+
+class SequentialRefine(Strategy):
+    """Draft, then up to `rounds` self-review/revise steps. Stops early when the answer is unchanged twice in a row."""
+    name = "sequential_refine"
+
+    def _run(self, task, ledger):
+        rounds = self.params.get("rounds", 2)
+        cur = self._solve(task, ledger, "draft", self.seed, structured=False)
+        cands, same, reason = [cur], 0, "rounds"
+        for r in range(rounds):
+            try:
+                c = _call(self.model, ledger, f"refine{r + 1}", self.domain.refine_messages(task, cur), self.gen, self.seed + r + 1)
+            except BudgetExceeded:
+                reason = "budget"
+                break
+            nxt = self.domain.extract(c.text, False)
+            nxt.worker = f"refine{r + 1}"
+            cands.append(nxt)
+            if nxt.answer is None:
+                continue  # keep the previous answer
+            same = same + 1 if cur.answer is not None and self.domain.key(nxt.answer) == self.domain.key(cur.answer) else 0
+            cur = nxt
+            if self.params.get("early_stop", True) and same >= 1:
+                reason = "converged"
+                break
+        return Outcome(cur.answer, cur.answer is None, reason, [_cand_dict(c, self.domain) for c in cands])
+
+
+class IndependentSampling(Strategy):
+    """n independent samples, plurality vote (self-consistency). With n=1 and temperature 0 this is Direct."""
+    name = "independent_sampling"
+
+    def _run(self, task, ledger):
+        n = self.params.get("n", 5)
+        args = [(task, ledger, f"w{i}", self.seed * 1000 + i, False) for i in range(n)]
+        cands, reason = [], "all_samples"
+        try:
+            cands = self._parallel(self._solve, args)
+        except BudgetExceeded:
+            reason = "budget"
+        best, top, second = _vote(cands, self.domain)
+        abstain = best is None or (self.params.get("abstain_on_tie", False) and top == second)
+        answer = None if abstain else next(c.answer for c in cands if c.answer is not None and self.domain.key(c.answer) == best)
+        return Outcome(answer, abstain, reason, [_cand_dict(c, self.domain) for c in cands],
+                       [dict(vote_top=top, vote_second=second, n=len(cands))])
+
+
+class APCR(Strategy):
+    """Adaptive controller over parallel workers.
+
+    Round 0: `initial` workers solve independently (structured output if `structured`).
+    After each round: verify every new candidate (ground-truth-free, if `verify`), then stop when `agree` candidates
+    share one answer (counting only verified candidates if `verify`), the `early_stop` rule.
+    Otherwise add `step` workers. With `exchange`, the new workers see a digest of ALL distinct candidate answers so far
+    (minority answers are never dropped; counts are hidden unless `show_counts`, to limit conformity).
+    Stops at `max_workers` or when the budget is exhausted. Final decision: the answer with the most verified support
+    (or most votes if verification is off); `abstain` = 'strict' abstains unless that support reaches `agree`.
+    With `adaptive` off, all `max_workers` run at once (fixed-width ablation).
+    """
+    name = "apcr"
+    DEFAULTS = dict(initial=2, step=2, max_workers=8, agree=2, verify=True, exchange=True, structured=True, adaptive=True,
+                    early_stop=True, abstain="strict", show_counts=False)
+
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        self.params = {**self.DEFAULTS, **self.params}
+
+    def _check(self, task, c: Candidate) -> Candidate:
+        if self.params["verify"] and c.answer is not None:
+            c.verified, c.verify_detail = self.domain.verify(task, c)
+        return c
+
+    def _support(self, cands):
+        p = self.params
+        pool = [c for c in cands if c.answer is not None and (not p["verify"] or c.verified)]
+        best, top, _ = _vote(pool, self.domain)
+        return best, top
+
+    def _digest(self, cands, rng) -> str:
+        groups = {}
+        for c in cands:
+            if c.answer is None:
+                continue
+            g = groups.setdefault(self.domain.key(c.answer), dict(answer=c.answer, n=0, verified=0, notes=[]))
+            g["n"] += 1
+            g["verified"] += bool(c.verified)
+            if c.note and len(g["notes"]) < 2:
+                g["notes"].append(c.note)
+        items = list(groups.values())
+        rng.shuffle(items)  # no ordering cue toward the majority
+        lines = []
+        for i, g in enumerate(items):
+            from .safe_math import fmt
+            a = fmt(g["answer"]) if hasattr(g["answer"], "denominator") else g["answer"]
+            extra = f" (proposed {g['n']}x)" if self.params["show_counts"] else ""
+            chk = "passed its self-check" if g["verified"] else "did not pass its self-check" if self.params["verify"] else ""
+            lines.append(f"Candidate {chr(65 + i)}: answer {a}{extra}; {chk}; notes: {g['notes'][:2]}")
+        return "\n".join(lines)
+
+    def _run(self, task, ledger):
+        p, rng = self.params, random.Random(self.seed)
+        cands, decisions, reason, wid = [], [], "max_workers", 0
+        width = p["max_workers"] if not p["adaptive"] else p["initial"]
+        while True:
+            width = min(width, p["max_workers"] - wid)
+            if width <= 0:
+                break
+            msgs = None
+            if p["exchange"] and cands:
+                msgs = self.domain.exchange_messages(task, self._digest(cands, rng))
+            args = [(task, ledger, f"w{wid + i}", self.seed * 1000 + wid + i, p["structured"], msgs) for i in range(width)]
+            wid += width
+            try:
+                new = self._parallel(self._solve, args)
+            except BudgetExceeded:
+                reason = "budget"
+                break
+            cands += [self._check(task, c) for c in new]
+            best, support = self._support(cands)
+            decisions.append(dict(workers=wid, best=str(best), support=support, distinct=len({self.domain.key(c.answer) for c in cands if c.answer is not None})))
+            if p["early_stop"] and best is not None and support >= p["agree"]:
+                reason = "agreement"
+                break
+            if not p["adaptive"]:
+                break
+            width = p["step"]
+        best, support = self._support(cands)
+        if best is None and p["verify"] and p["abstain"] != "strict":  # nothing verified: fall back to plain plurality
+            best, support, _ = _vote(cands, self.domain)
+        abstain = best is None or (p["abstain"] == "strict" and support < p["agree"])
+        answer = None if abstain else next(c.answer for c in cands if c.answer is not None and self.domain.key(c.answer) == best)
+        return Outcome(answer, abstain, reason, [_cand_dict(c, self.domain) for c in cands], decisions)
+
+
+REGISTRY = {s.name: s for s in (Direct, SequentialRefine, IndependentSampling, APCR)}
+
+
+def build(cfg: dict, model: Model, domain: Domain) -> Strategy:
+    cfg = dict(cfg)
+    cls = REGISTRY[cfg.pop("strategy")]
+    budget = Budget(**cfg.pop("budget", {}))
+    gen = Gen(**cfg.pop("gen", {}))
+    return cls(model, domain, budget, gen, cfg.pop("concurrency", 1), cfg.pop("seed", 0), **cfg)
