@@ -18,7 +18,7 @@ FORMAT = "Finish with a line of the form 'Final answer: <answer>' where <answer>
 STRUCT = ('After the final answer line, output one line of JSON: {"answer": "<same answer>", "check": "<one arithmetic expression using only '
           'numbers from the problem, + - * / ** ( ) and comb(), perm(), factorial(), gcd(), lcm(), that evaluates to the answer>", '
           '"facts": ["<key intermediate result>", "..."]}')
-_FINAL = re.compile(r"final answer\s*[:=]\s*\**\s*(.+)", re.I)
+_FINAL = re.compile(r"final answer[ \t]*[:=][ \t]*\**[ \t]*(.+)", re.I)  # same line only: a heading 'Final Answer:' must not swallow the next line
 _BOXED = re.compile(r"\\boxed\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}")
 _NUM = re.compile(r"(?<![\w.])\d+(?:\.\d+)?")
 
@@ -59,7 +59,12 @@ class MathDomain(Domain):
             if m:
                 tail = m[-1].group(1).strip().split("\n")[0]
                 b = _BOXED.search(tail)
-                ans = parse_number(b.group(1) if b else tail.split()[0] if tail.split() else tail)
+                clean = re.sub(r"\\text\{[^}]*\}", "", tail.replace("**", "")).strip()
+                ans = parse_number(b.group(1)) if b else None
+                if ans is None:  # e.g. 'Final answer: $ \frac{123}{31} $' (math delimiters with spaces)
+                    ans = parse_number(clean)
+                if ans is None and clean.split():
+                    ans = parse_number(clean.split()[0])
                 if ans is None:  # e.g. 'Final answer: x = 7/2'
                     nums = re.findall(r"-?\d+(?:\.\d+)?(?:/\d+)?", tail)
                     ans = parse_number(nums[-1]) if len(nums) >= 1 and len(set(nums)) == 1 else None
@@ -77,7 +82,7 @@ class MathDomain(Domain):
             return False, "no check expression"
         problem_nums = set(_NUM.findall(task.prompt))
         used = [n for n in _NUM.findall(expr) if n in problem_nums]
-        if len(set(used)) < 2 or not re.search(r"[-+*/]|comb|perm|factorial|gcd|lcm", expr):
+        if len(set(used)) < 2 or not re.search(r"[-+*/%]|comb|perm|factorial|gcd|lcm|pow|floor|ceil", expr):
             return False, "trivial check (needs an operator and two numbers from the problem)"
         try:
             v = evaluate(expr)

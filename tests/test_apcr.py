@@ -32,10 +32,15 @@ class SafeMath(unittest.TestCase):
         self.assertEqual(evaluate("(1/3 + 1/6)"), Fraction(1, 2))
         self.assertEqual(evaluate("comb(7,3) - comb(4,3)"), 31)
         self.assertEqual(evaluate("2^10"), 1024)
+        # added after the first pilot, where the model wrote these forms for modular and integer-division checks
+        self.assertEqual(evaluate("pow(8, 9, 11)"), pow(8, 9, 11))
+        self.assertEqual(evaluate("9**46 + 9**20 - 19*floor((9**46 + 9**20)/19)"), (9 ** 46 + 9 ** 20) % 19)
+        self.assertEqual(evaluate("2**55 % 9 + 0**114 % 9"), 2 ** 55 % 9)
+        self.assertEqual(evaluate("ceil(7/2)"), 4)
 
     def test_refuses_unsafe(self):
         for bad in ("__import__('os')", "a+1", "(lambda: 1)()", "2**100000", "().__class__", "open('x')", "9**9**9", "1/0",
-                    "factorial(10**7)", "x" * 2000):
+                    "factorial(10**7)", "x" * 2000, "pow(2, 10**13, 7)", "pow(2.5, 3, 7)", "2**300"):
             with self.assertRaises(UnsafeExpression, msg=bad):
                 evaluate(bad)
 
@@ -71,6 +76,12 @@ class MathDomainTests(unittest.TestCase):
     def test_extract(self):
         self.assertEqual(self.d.extract("blah\nFinal answer: 22", False).answer, 22)
         self.assertEqual(self.d.extract("Final answer: **7/2**", False).answer, Fraction(7, 2))
+        # forms seen in the first pilot that the extractor missed
+        self.assertEqual(self.d.extract("**Final answer: $ \\frac{123}{31} $**", False).answer, Fraction(123, 31))
+        self.assertEqual(self.d.extract("Final answer: $\\frac{5}{36}$", False).answer, Fraction(5, 36))
+        self.assertEqual(self.d.extract("Final answer: 6 \\text{ hours}", False).answer, 6)
+        self.assertEqual(self.d.extract("### Final Answer:\n\n**Final answer: $ \\frac{123}{31} $**", False).answer, Fraction(123, 31))
+        self.assertEqual(self.d.extract("### Final Answer:\n\nFinal answer: $\\frac{5}{36}$", False).answer, Fraction(5, 36))
         self.assertEqual(self.d.extract("so \\boxed{\\frac{1}{3}}", False).answer, Fraction(1, 3))
         self.assertEqual(self.d.extract("Final answer: x = 5", False).answer, 5)
         self.assertIsNone(self.d.extract("I think it is 22 or 23", False).answer)

@@ -9,7 +9,7 @@ import re
 from fractions import Fraction
 
 MAX_NODES = 200
-MAX_POW = 64
+MAX_POW = 256  # with MAX_INT_BITS this bounds every intermediate value
 MAX_INT_BITS = 4096
 FUNCS = {
     "comb": lambda n, k: Fraction(math.comb(_int(n), _int(k))),
@@ -17,6 +17,9 @@ FUNCS = {
     "factorial": lambda n: Fraction(math.factorial(_int(n, 300))),
     "gcd": lambda a, b: Fraction(math.gcd(_int(a), _int(b))),
     "lcm": lambda a, b: Fraction(math.lcm(_int(a), _int(b))),
+    "pow": lambda a, b, m=None: _pow(a, b, m),
+    "floor": lambda a: Fraction(math.floor(a)),
+    "ceil": lambda a: Fraction(math.ceil(a)),
     "abs": lambda a: abs(a),
     "min": lambda *a: min(a),
     "max": lambda *a: max(a),
@@ -31,6 +34,15 @@ def _int(x, limit: int = 10 ** 6) -> int:
     if x.denominator != 1 or abs(x) > limit:
         raise UnsafeExpression(f"integer argument expected (|x| <= {limit}), got {x}")
     return int(x)
+
+
+def _pow(a: Fraction, b: Fraction, m: Fraction | None) -> Fraction:
+    if m is None:
+        if b.denominator != 1 or abs(b) > MAX_POW:
+            raise UnsafeExpression(f"exponent must be an integer with |e| <= {MAX_POW}")
+        return _check(a ** int(b))
+    # three-argument modular power: integers only; cost is logarithmic in the exponent
+    return Fraction(pow(_int(a, 10 ** 12), _int(b, 10 ** 12), _int(m, 10 ** 12)))
 
 
 def _check(v: Fraction) -> Fraction:
@@ -69,7 +81,7 @@ def evaluate(expr: str) -> Fraction:
                 if isinstance(n.op, ast.FloorDiv): return Fraction(a // b)
                 return _check(a % b)
             if isinstance(n.op, ast.Pow):
-                if b.denominator != 1 or abs(b) > MAX_POW: raise UnsafeExpression("exponent must be an integer with |e| <= 64")
+                if b.denominator != 1 or abs(b) > MAX_POW: raise UnsafeExpression(f"exponent must be an integer with |e| <= {MAX_POW}")
                 if a == 0 and b < 0: raise UnsafeExpression("division by zero")
                 return _check(a ** int(b))
         if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in FUNCS and not n.keywords and len(n.args) <= 8:
