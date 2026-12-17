@@ -157,3 +157,24 @@ class FrontierTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ConfirmatoryTests(unittest.TestCase):
+    def test_holm(self):
+        from apcr.stage3_analysis import holm
+        self.assertEqual(holm({"a": 0.01, "b": 0.04}), {"a": True, "b": True})
+        self.assertEqual(holm({"a": 0.03, "b": 0.04}), {"a": False, "b": False})
+        self.assertEqual(holm({"a": 0.001, "b": 0.2}), {"a": True, "b": False})
+
+    def test_confirmatory_runs_on_toy_rows(self):
+        from apcr.stage3_analysis import configs_per_task, confirmatory
+        ev = dict(prompt_tokens=10, completion_tokens=90)
+        ids = [f"t{i}" for i in range(20)]
+        direct = [dict(id=i, gold="1", candidates=[dict(answer="1" if k % 2 else "2")], events=[ev]) for k, i in enumerate(ids)]
+        esc = [dict(id=i, gold="1", correct=k % 4 != 0, stop_reason="direct_verified" if k % 4 else "parallel_exhausted",
+                    cost=dict(tokens=150)) for k, i in enumerate(ids)]
+        pool = [dict(id=i, gold="1", candidates=[dict(answer="1", verified=True), dict(answer="2", verified=False)]) for i in ids]
+        out = confirmatory(dict(escalate=esc, pool=pool), configs_per_task(dict(direct=direct)), ids, reps=200)
+        self.assertAlmostEqual(out["H1"]["accuracy"], 0.75)
+        self.assertEqual(out["H2"]["estimate"], 1.0)
+        self.assertEqual((out["H3"]["verified"], out["H3"]["precision"]), (20, 1.0))
