@@ -1,0 +1,58 @@
+{
+ "generated_candidates": 2225,
+ "rejections": {
+  "exact_puzzle": 0,
+  "grid_class_vendor": 0,
+  "grid_class_within_A": 0,
+  "clue_signature_prefilter_hits": 0,
+  "quota_full": 225
+ },
+ "vendor_boards_unique_and_match_reference": true,
+ "strata_edges_extra_nodes": [
+  0,
+  33,
+  98
+ ],
+ "strata_edges_rule": "stratum = 1 + number of edges strictly below extra; edges are the 25/50/75th percentiles (lower) of extra on Set P (640 used boards)",
+ "set_sizes": {
+  "A": 2000,
+  "B": 1360,
+  "C": 320,
+  "O": 320
+ },
+ "strata_counts": {
+  "P": {
+   "1": 172,
+   "2": 150,
+   "3": 158,
+   "4": 160
+  },
+  "A": {
+   "1": 500,
+   "2": 500,
+   "3": 500,
+   "4": 500
+  },
+  "B": {
+   "1": 366,
+   "2": 318,
+   "3": 349,
+   "4": 327
+  },
+  "C": {
+   "1": 90,
+   "2": 78,
+   "3": 71,
+   "4": 81
+  }
+ },
+ "extra_nodes_median": {
+  "A": 33.5,
+  "B": 33.0,
+  "C": 28.0
+ },
+ "exact_duplicates_vendor_puzzles": 0,
+ "vendor_set_grid_class_duplicates": "checked by signature prefilter + exact equivalence on all 2000 shipped grids: 0 equivalent pairs",
+ "training_split": "UNRESOLVED: hazyresearch/ncm-datasets publishes only held-out sudoku boards (puzzles.pickle, solutions.pickle per difficulty); vendor repo has no training data or generator. Contamination of the vendor boards (B, C, O) by the training split cannot be excluded; Set A is protected only against the shipped test boards.",
+ "seconds": 67.9
+}
