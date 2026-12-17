@@ -1,0 +1,37 @@
+{
+  "set": "A",
+  "arm": "C64",
+  "kind": "classical",
+  "param": 64,
+  "hardware": {
+    "python": "3.12.10",
+    "system": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.5.5",
+    "device": "cpu",
+    "precision": "integer"
+  },
+  "set_sha256": "f12cf63f9ff204b39127b1060093a411320dc226f96bbbaf793bdf98cb95b07b",
+  "freeze_commit": "5267327f068858a58b7b33e27113404d3c583515",
+  "code": {
+    "lab/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "lab/__main__.py": "7c6bbc377dfd9307ef5175bf5d58313038d185b42fc4eb47260dfebdd18d8fa9",
+    "lab/assets.py": "611d6d5b8bc0456c3dca3fab8fbc2854cb0e0fcaad7e40a31769cd9236dcde3a",
+    "lab/bench.py": "9157ce78faa6289c3925a69ffada6b132709bc8f2827a29b6bbf394e4b0b4519",
+    "lab/engine.py": "8fb4d23e13737a7d933790ceb048b3318d06cbc6a645bbbc5b47a096772dbd9c",
+    "lab/policy.py": "bda18cf6691b00f73fc91be629cc4f55b4842bcc7756eee66eedb54473d0db7a",
+    "lab/server.py": "886764289f195d87a7b09a302f405f85a7ff128a77701b4e5a9766dae1794a60",
+    "lab/sudoku.py": "a3d647d6adb925ca97ff52e2ab1e2a138eb0ab4a675107bebde0cc8339937ddd",
+    "phase3/sudokulib.py": "d2cbe784c09e2abee4da90c9632e6fc5c2ff08b6759411fd9ff0b8226faf4b9b",
+    "phase3/power.py": "1ede7c3e0804d9db3bb28137c35000a9c3663994ab79dcd4c5e456904845d409",
+    "phase3/freeze.py": "fc6087834b0c88e3bf3f7479cbc95e906785b59948dbfaa674573f03e5785497",
+    "phase3/run.py": "c47eead0e860f6672b6978034acd95a4b9a85fa96a7621d02873641dd46498e1",
+    "phase3/drive.py": "5be9c538f537893a770e852e17839b9c053b4067f3c50854b847787e99c8de47",
+    "phase3/analyze.py": "3476e905fb4f0b9a80fff4e20145870c52af23283c8a4f280e98e88eaf27c304",
+    "phase3/prereg_check.py": "488015bcff5070046094a5c854caefedb19575f44d8a80fac09516d872316ac7",
+    "history/splits.json": "9fd4f37d262fccac1e78db4ecc00111c72d66bf80fd39f3b7c5e734feec3ca7c",
+    "checksums.txt": "b820a0f7fda1c85cba600edfd8b37cee56881959ad9235d206f1a268786709c7",
+    "docs/PHASE3_PROTOCOL.md": "42c3837da9f96d77c61f39ac406a39b18ed087adda903db3834c27458082f069"
+  },
+  "start_utc": "2026-12-17T04:03:04Z",
+  "n": 2000
+}

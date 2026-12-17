@@ -1,0 +1,116 @@
+A N33 --device cuda --precision fp32
+A N33 100/2000
+A N33 200/2000
+A N33 300/2000
+A N33 400/2000
+A N33 500/2000
+A N33 600/2000
+A N33 700/2000
+A N33 800/2000
+A N33 900/2000
+A N33 1000/2000
+A N33 1100/2000
+A N33 1200/2000
+A N33 1300/2000
+A N33 1400/2000
+A N33 1500/2000
+A N33 1600/2000
+A N33 1700/2000
+A N33 1800/2000
+A N33 1900/2000
+A N33 2000/2000
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{"set": "A", "arm": "N33", "n": 2000, "exact": 1972, "incorrect_accepts": 0, "abstain": 28, "mean_ms": 90.23398635002559, "mean_candidates": 2.124, "p50_ms": 73.70950000040466, "p95_ms": 164.8013649977656, "p99_ms": 389.81543499889085, "max_ms": 456.9426000016392, "peak_allocated_bytes": 334391296}
+A N1 --device cuda --precision fp32
+A N1 100/2000
+A N1 200/2000
+A N1 300/2000
+A N1 400/2000
+A N1 500/2000
+A N1 600/2000
+A N1 700/2000
+A N1 800/2000
+A N1 900/2000
+A N1 1000/2000
+A N1 1100/2000
+A N1 1200/2000
+A N1 1300/2000
+A N1 1400/2000
+A N1 1500/2000
+A N1 1600/2000
+A N1 1700/2000
+A N1 1800/2000
+A N1 1900/2000
+A N1 2000/2000
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{"set": "A", "arm": "N1", "n": 2000, "exact": 1798, "incorrect_accepts": 0, "abstain": 202, "mean_ms": 75.47975310000402, "mean_candidates": 1.0, "p50_ms": 72.06704999953217, "p95_ms": 95.50704500015854, "p99_ms": 105.55271500023082, "max_ms": 141.03550000072573, "peak_allocated_bytes": 228841984}
+B N33 --device cuda --precision fp32
+B N33 100/1360
+B N33 200/1360
+B N33 300/1360
+B N33 400/1360
+B N33 500/1360
+B N33 600/1360
+B N33 700/1360
+B N33 800/1360
+B N33 900/1360
+B N33 1000/1360
+B N33 1100/1360
+B N33 1200/1360
+B N33 1300/1360
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{"set": "B", "arm": "N33", "n": 1360, "exact": 1344, "incorrect_accepts": 0, "abstain": 16, "mean_ms": 87.48043955888534, "mean_candidates": 1.911764705882353, "p50_ms": 72.53889999628882, "p95_ms": 156.53589499852384, "p99_ms": 388.0152190024822, "max_ms": 479.4244000004255, "peak_allocated_bytes": 334391296}
+B N1 --device cuda --precision fp32
+B N1 100/1360
+B N1 200/1360
+B N1 300/1360
+B N1 400/1360
+B N1 500/1360
+B N1 600/1360
+B N1 700/1360
+B N1 800/1360
+B N1 900/1360
+B N1 1000/1360
+B N1 1100/1360
+B N1 1200/1360
+B N1 1300/1360
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{"set": "B", "arm": "N1", "n": 1360, "exact": 1230, "incorrect_accepts": 0, "abstain": 130, "mean_ms": 74.34502683832119, "mean_candidates": 1.0, "p50_ms": 70.39395000538207, "p95_ms": 93.21947500648093, "p99_ms": 104.2201809996914, "max_ms": 120.62309999600984, "peak_allocated_bytes": 228841984}
+A N33 --device cuda --precision bf16
+A N33 100/2000
+A N33 200/2000
+A N33 300/2000
+A N33 400/2000
+A N33 500/2000
+A N33 600/2000
+A N33 700/2000
+A N33 800/2000
+A N33 900/2000
+A N33 1000/2000
+A N33 1100/2000
+A N33 1200/2000
+A N33 1300/2000
+A N33 1400/2000
+A N33 1500/2000
+A N33 1600/2000
+A N33 1700/2000
+A N33 1800/2000
+A N33 1900/2000
+A N33 2000/2000
+VQVAE, Total parameter count: 14.90M
+VQVAE, Non embedding parameter count: 14.87M
+NCP Transformer, Total parameter count: 25.46M
+NCP Transformer, Non embedding parameter count: 25.32M
+{"set": "A", "arm": "N33", "n": 2000, "exact": 1974, "incorrect_accepts": 0, "abstain": 26, "mean_ms": 116.07990215003156, "mean_candidates": 2.172, "p50_ms": 95.55295000245678, "p95_ms": 200.84218999909345, "p99_ms": 490.448887999446, "max_ms": 548.1756000008318, "peak_allocated_bytes": 293078016}
