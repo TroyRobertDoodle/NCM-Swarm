@@ -301,6 +301,58 @@ def report(d: Path) -> dict:
     return out
 
 
+VERIFIED_STOPS = ("direct_verified", "refine_verified", "parallel_verified")
+
+
+def wilson(k, n, z=1.959964):
+    if not n:
+        return [None, None]
+    p, d = k / n, 1 + z * z / n
+    c, h = (p + z * z / (2 * n)) / d, z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / d
+    return [c - h, c + h]
+
+
+def holm(ps: dict, alpha=0.05) -> dict:
+    """Holm step-down: {name: p} -> {name: rejected}."""
+    order, out, stop = sorted(ps, key=ps.get), {}, False
+    for i, k in enumerate(order):
+        stop = stop or ps[k] >= alpha / (len(ps) - i)
+        out[k] = not stop
+    return out
+
+
+def confirmatory(rows: dict, base: dict, ids: list, pool_label="pool", reps=10_000, seed=20261218) -> dict:
+    """H1-H3 of docs/APCR_STAGE3_PROTOCOL.md section 5 (recorded live verification; no offline policy changes)."""
+    esc = {r["id"]: r for r in rows["escalate"]}
+    arm = {i: (esc[i]["cost"]["tokens"], esc[i]["correct"]) for i in ids}
+    h1 = {**frontier_delta(arm, base, ids), **bootstrap(arm, base, ids, reps, seed)}
+    h1["p_one_sided"] = h1.pop("p_delta_le_0")
+
+    def h2_stat(s):
+        v = [esc[i]["correct"] for i in s if esc[i]["stop_reason"] in VERIFIED_STOPS]
+        u = [esc[i]["correct"] for i in s if esc[i]["stop_reason"] not in VERIFIED_STOPS]
+        return (sum(v) / len(v) - sum(u) / len(u)) if v and u else None
+    rng, ds = random.Random(seed), []
+    for _ in range(reps):
+        d = h2_stat([ids[rng.randrange(len(ids))] for _ in ids])
+        if d is not None:
+            ds.append(d)
+    ds.sort()
+    h2 = dict(estimate=h2_stat(ids), resamples=len(ds), ci95=[ds[int(0.025 * len(ds))], ds[int(0.975 * len(ds)) - 1]] if ds else None,
+              p_one_sided=sum(d <= 0 for d in ds) / len(ds) if ds else 1.0)
+    cs = [(c, parse_number(r["gold"])) for r in rows[pool_label] if r["id"] in set(ids) for c in r["candidates"]
+          if c["answer"] is not None and c.get("verified") is not None]
+    ver = [(c, g) for c, g in cs if c["verified"]]
+    ok = sum(parse_number(c["answer"]) == g for c, g in ver)
+    h3 = dict(verified=len(ver), correct=ok, precision=ok / len(ver) if ver else None, wilson95=wilson(ok, len(ver)),
+              coverage=len(ver) / len(cs) if cs else None)
+    rej = holm({"H1": h1["p_one_sided"], "H2": h2["p_one_sided"]})
+    h1["supported"] = rej["H1"] and h1["delta_ci95"][0] > 0
+    h2["supported"] = rej["H2"] and h2["ci95"] is not None and h2["ci95"][0] > 0
+    h3["supported"] = h3["wilson95"][0] is not None and h3["wilson95"][0] >= 0.95
+    return dict(H1=h1, H2=h2, H3=h3, holm=rej)
+
+
 def main(argv=None):
     d = Path((argv or sys.argv[1:])[0])
     r = report(d)
