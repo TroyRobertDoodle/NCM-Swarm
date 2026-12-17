@@ -1,5 +1,8 @@
 """Offline tests for the APCR long-document domain (no model, no network): generator, retrieval, domain, runner.
 Run: python -m unittest tests.test_apcr_documents"""
+import contextlib
+import hashlib
+import io
 import json
 import tempfile
 import unittest
@@ -8,8 +11,9 @@ from pathlib import Path
 
 from apcr import run as runner
 from apcr.domain import Task
-from apcr.domains.documents import ABSTAIN, DocumentDomain, load_tasks, numbers, supported
-from apcr.domains.documents.generator import generate, generate_document
+from apcr.domains.documents import ABSTAIN, QUOTE, STRUCT, DocumentDomain, load_tasks, numbers, supported
+from apcr.domains.documents import verifier_eval
+from apcr.domains.documents.generator import STRATUM, generate, generate_document
 from apcr.domains.documents.measure import measure
 from apcr.domains.documents.retrieval import (BM25, build_context, chunks, context_tokens, estimate_tokens, iterative_context, render,
                                               salient_terms, segment, topk_context)
@@ -18,6 +22,7 @@ from apcr.strategies import APCR, Direct, IndependentSampling
 
 TYPES = {"single_hop", "multi_hop", "temporal", "contradiction", "aggregation", "unanswerable"}
 CONFIG = Path(__file__).resolve().parents[1] / "configs" / "apcr" / "documents-pilot-qwen8b.json"
+DEV_CONFIG = CONFIG.with_name("documents-dev-qwen8b.json")
 
 
 def reply(answer, ids=(), quotes=None):
@@ -357,6 +362,248 @@ class RunnerTests(unittest.TestCase):
                     self.assertIn("evidence_recall", row["gold"]["score"])
                     self.assertNotIn("score", row["answer"] or {})
                     self.assertFalse(any("score" in (c["answer"] or {}) for c in row["candidates"]))
+
+
+def two_hop_parts(task):
+    """Sentence ids of a multi_hop task: gold fact and rule, the deputy sentence, the decoy rule and the decoy head."""
+    tab = task.public_data["sentences"]
+    fact, rule = task.gold["evidence"]
+    div = tab[fact].split("head of the ")[1].split(" division")[0]
+    deputy = next(i for i, t in tab.items() if f"deputy head of the {div} division" in t)
+    decoy_rule = next(i for i, t in tab.items() if "must be approved" in t and i != rule)
+    decoy_div = tab[decoy_rule].split("head of the ")[1].split(" division")[0]
+    decoy_head = next(i for i, t in tab.items() if f"appointed head of the {decoy_div} division" in t)
+    return tab, fact, rule, deputy, decoy_rule, decoy_head
+
+
+class StrataAndDensity(unittest.TestCase):
+    def test_default_output_pinned(self):  # the density knob must not change the default documents
+        d = generate_document(3, 2000, n_docs=2, per_type=2)
+        self.assertEqual(hashlib.sha256(json.dumps([d["texts"], d["questions"]]).encode()).hexdigest(),
+                         "c2050c8ce4e0b62808646ea0b2443ba5005cc232bc417e20d0509d98f2cd06d3")
+        self.assertEqual((d["distractors"], d["id"]), (1, "doc3-2000w-2d"))
+        with self.assertRaises(ValueError):
+            generate_document(3, 2000, distractors=0)
+
+    def test_distractor_density_adds_near_duplicates_and_keeps_gold_valid(self):
+        for dx in (2, 3, 5):
+            for seed in range(5):
+                d = generate_document(seed, 2000, n_docs=1 + seed % 2, per_type=2, distractors=dx)
+                self.assertEqual(d, generate_document(seed, 2000, n_docs=1 + seed % 2, per_type=2, distractors=dx))
+                self.assertTrue(d["id"].endswith(f"-{dx}x"))
+                self.assertLess(abs(d["words"] - 2000) / 2000, 0.1)
+                table = {s.id: s.text for s in d["sentences"]}
+                for q in d["questions"]:
+                    ev = [table[i] for i in q["evidence"]]
+                    if q["type"] == "unanswerable":
+                        self.assertEqual((q["answer"], ev), (ABSTAIN, []))
+                        continue
+                    self.assertTrue(supported(q["answer"], ev)[0], q)
+                    if q["type"] == "single_hop":  # gold + min(dx, 4) direction variants
+                        name = q["question"].split("of the ")[1].split(" depot")[0]
+                        self.assertEqual(sum(f"The {name} " in t and "depot" in t for t in table.values()), 1 + min(dx, 4))
+                    if q["type"] == "multi_hop":
+                        div = ev[0].split("head of the ")[1].split(" division")[0]
+                        self.assertEqual(sum(f"was head of the {div} division until" in t for t in table.values()), dx - 1)
+                        self.assertIn(q["answer"], ev[0])
+
+    def test_strata_in_meta_hidden_from_strategies_and_filterable(self):
+        src = dict(source="documents", seed=1, documents=[dict(words=2000), dict(words=2000, distractors=2)], token_budget=6000)
+        tasks = load_tasks(src)
+        self.assertEqual(set(STRATUM.values()), {"single-hop", "two-hop", "multi-evidence", "unanswerable"})
+        for t in tasks:
+            self.assertEqual(t.meta["stratum"], STRATUM[t.gold["type"]])
+            self.assertNotIn("stratum", t.public().meta)  # would reveal unanswerable questions to a strategy
+            self.assertIn("stratum", t.meta)              # ... but stays in the logged meta
+        self.assertEqual({t.meta["level"] for t in tasks}, {"2000w-1d", "2000w-1d-2x"})
+        self.assertEqual({t.meta["distractors"] for t in tasks}, {1, 2})
+        only = load_tasks({**src, "strata": ["two-hop", "unanswerable"]})
+        self.assertEqual(sorted(t.gold["type"] for t in only), ["multi_hop"] * 2 + ["unanswerable"] * 2)
+        self.assertEqual([t.id for t in only], [t.id for t in tasks if t.meta["stratum"] in ("two-hop", "unanswerable")])
+        with self.assertRaises(ValueError):
+            load_tasks({**src, "strata": ["three-hop"]})
+
+
+class Provenance(unittest.TestCase):
+    def setUp(self):
+        self.d = DocumentDomain()
+        self.tasks = load_tasks(dict(source="documents", seed=1, documents=[dict(words=2000)], token_budget=6000))
+        self.by = {t.gold["type"]: t for t in self.tasks}
+        self.tab = self.tasks[0].public_data["sentences"]
+
+    def check(self, task, answer, ids, quotes=None, domain=None):
+        d = domain or self.d
+        quotes = [self.tab[i] for i in ids] if quotes is None else quotes
+        return d.verify(task.public(), d.extract(reply(answer, ids, quotes), False))
+
+    def test_gold_verifies_in_every_stratum(self):  # seeds, lengths, multi-document, densities, retrieval contexts
+        for seed in range(6):
+            for spec in (dict(words=2000, n_docs=1 + seed % 3), dict(words=8000, distractors=1 + seed % 4)):
+                for t in load_tasks(dict(source="documents", seed=seed, documents=[spec], per_type=2, token_budget=5500, context="auto-twohop")):
+                    tab = t.public_data["sentences"]
+                    r = reply(t.gold["answer"], t.gold["evidence"], [tab[i] for i in t.gold["evidence"]])
+                    ok, why = self.d.verify(t.public(), self.d.extract(r, False))
+                    self.assertIs(ok, None if t.gold["type"] == "unanswerable" else True, (t.id, t.meta["context"], why))
+
+    def test_two_hop_needs_both_hops_and_shared_bridge(self):
+        t = self.by["multi_hop"]
+        tab, fact, rule, deputy, decoy_rule, decoy_head = two_hop_parts(t)
+        ans = t.gold["answer"]
+        self.assertTrue(self.check(t, ans, [fact, rule])[0])
+        self.assertTrue(self.check(t, ans, [rule, fact])[0])
+        self.assertFalse(self.check(t, ans, [fact])[0])  # the answer hop alone shares nothing with the question
+        self.assertFalse(self.check(t, ans, [rule])[0])  # the rule alone does not contain the answer
+        decoy_person = tab[decoy_head].split(" was appointed")[0]
+        self.assertFalse(self.check(t, decoy_person, [rule, decoy_head])[0])        # different division: no bridge
+        self.assertFalse(self.check(t, decoy_person, [decoy_rule, decoy_head])[0])  # decoy chain: not anchored
+        short = [tab[fact].split(" was ")[0] + " was appointed", tab[rule].split(" must ")[0]]
+        self.assertFalse(self.check(t, ans, [fact, rule], short)[0])  # the bridge must be in both quotes, not just the sentences
+        deputy_person = tab[deputy].split(" serves")[0]
+        self.assertTrue(self.check(t, deputy_person, [rule, deputy])[0])  # documented limit: 'deputy head' passes string rules
+        self.assertFalse(self.d.score(t, dict(text=deputy_person, evidence=[deputy])))
+
+    def test_quotes_verbatim_in_provided_passages_and_contain_answer(self):
+        t = self.by["single_hop"]
+        gid, ans = t.gold["evidence"][0], t.gold["answer"]
+        s = self.tab[gid]
+        self.assertTrue(self.check(t, ans, [gid], ["  " + s.replace(" ", "\n ", 2)])[0])  # whitespace is normalised
+        for q in (s.lower(), s.replace("capacity", "capacities"), s.split(" of ")[0], f"of {ans}"):
+            self.assertFalse(self.check(t, ans, [gid], [q])[0], q)  # case-sensitive; verbatim; contains the answer; >= 3 words
+        self.assertFalse(self.check(t, ans, ["S999.1"], [s])[0])
+        self.assertFalse(self.d.verify(t.public(), self.d.extract(reply(ans, [gid]), False))[0])  # ids without quotes
+        no_quote = f"Final answer: {ans}\n" + json.dumps(dict(answer=ans, evidence=[dict(id=gid)]))
+        self.assertEqual(self.d.verify(t.public(), self.d.extract(no_quote, False)), (False, "evidence entry without a quote"))
+        hidden = Task(t.id, t.prompt.replace(f"[{gid}]", "[gone]"), None, {}, t.public_data).public()
+        ok, why = self.d.verify(hidden, self.d.extract(reply(ans, [gid], [s]), False))
+        self.assertFalse(ok)
+        self.assertIn("not among the provided passages", why)
+
+    def test_numeric_rules_and_documented_limits(self):
+        agg = self.by["aggregation"]
+        self.assertFalse(self.check(agg, agg.gold["answer"], agg.gold["evidence"][:-1])[0])  # a missing quarter breaks the sum
+        tmp = self.by["temporal"]
+        old = next(i for i, x in self.tab.items() if f" {tmp.gold['superseded']} credits" in x)
+        self.assertTrue(self.check(tmp, tmp.gold["superseded"], [old])[0])  # documented limit: the superseded value passes
+        self.assertFalse(self.d.score(tmp, dict(text=tmp.gold["superseded"], evidence=[old])))
+
+    def test_verify_never_reads_gold(self):
+        class Spy:  # a task whose gold explodes on access; verify must give the same result as on the public task
+            def __init__(self, t):
+                self.id, self.prompt, self.meta, self.public_data = t.id, t.prompt, {}, t.public_data
+
+            @property
+            def gold(self):
+                raise AssertionError("verify read the gold answer")
+        for mode in DocumentDomain.MODES:
+            for abstention_verified in (False, True):
+                d = DocumentDomain(abstention_verified, mode)
+                for t in self.tasks:
+                    ev = t.gold["evidence"]
+                    for r in (reply(t.gold["answer"], ev, [self.tab[i] for i in ev]), reply("999", ev, [self.tab[i] for i in ev]),
+                              reply(ABSTAIN), reply("x y", ev)):
+                        c = d.extract(r, False)
+                        self.assertEqual(d.verify(Spy(t), c), d.verify(t.public(), c), (mode, t.id))
+
+    def test_legacy_mode_kept_behind_option(self):
+        legacy = DocumentDomain(verification="legacy")
+        t, mh = self.by["single_hop"], self.by["multi_hop"]
+        gid, ans = t.gold["evidence"][0], t.gold["answer"]
+        plain = reply(ans, [gid])  # evidence ids, no quotes
+        self.assertTrue(legacy.verify(t.public(), legacy.extract(plain, False))[0])
+        self.assertFalse(self.d.verify(t.public(), self.d.extract(plain, False))[0])
+        fact_only = reply(mh.gold["answer"], mh.gold["evidence"][:1], [self.tab[mh.gold["evidence"][0]]])
+        self.assertTrue(legacy.verify(mh.public(), legacy.extract(fact_only, True))[0])  # the old rule accepts one hop
+        self.assertFalse(self.d.verify(mh.public(), self.d.extract(fact_only, True))[0])
+        pub, prev = t.public(), self.d.extract(plain, False)
+        self.assertNotIn(STRUCT, legacy.solve_messages(pub, False)[-1]["content"])  # legacy prompts as before
+        self.assertIn(STRUCT, legacy.solve_messages(pub, True)[-1]["content"])
+        self.assertNotIn(STRUCT, legacy.refine_messages(pub, prev)[-1]["content"])
+        self.assertIn(STRUCT, legacy.exchange_messages(pub, "A")[-1]["content"])
+        for msgs in (self.d.solve_messages(pub, False), self.d.refine_messages(pub, prev), self.d.exchange_messages(pub, "A")):
+            self.assertIn(QUOTE, msgs[-1]["content"])  # provenance asks for quotes in every prompt
+        quoted = reply(ans, [gid], [self.tab[gid]])
+        self.assertTrue(self.d.extract(quoted, False).note["evidence"])  # ... and parses them even when structured=False
+        self.assertEqual(legacy.extract(quoted, False).note, {})
+        with self.assertRaises(ValueError):
+            DocumentDomain(verification="nope")
+
+
+class VerifierEval(unittest.TestCase):
+    def test_hand_made_rows(self):
+        def cand(text, verified):
+            return dict(answer=None if text is None else dict(text=text, evidence=[]), verified=verified, note={}, text="")
+        rows = [dict(id="a", meta=dict(stratum="single-hop"), gold=dict(type="single_hop", answer="416"), answer=dict(text="416", evidence=[]),
+                     candidates=[cand("416", True), cand("417", True), cand("417", False), cand(None, None), cand(ABSTAIN, None)]),
+                dict(id="b", meta={}, gold=dict(type="unanswerable", answer=ABSTAIN), answer=dict(text=ABSTAIN, evidence=[]),  # pre-strata row
+                     candidates=[cand(ABSTAIN, None), cand(ABSTAIN, None), cand("12", True)]),
+                dict(id="c", meta={}, gold=dict(type="multi_hop", answer="Ana Bel"), answer=None,
+                     candidates=[cand("ana bel", True), cand("Bo Tor", None)])]
+        r = verifier_eval.evaluate(rows)
+        self.assertEqual(r["single-hop"], dict(rows=1, answers=3, coverage=0.6667, precision=0.5, false_accepts=1, false_acceptance=0.5,
+                                               not_checked=0, abstentions=1, abstention_rate=0.25, correct_abstentions=0,
+                                               final_abstention_rate=0.0))
+        self.assertEqual(r["unanswerable"], dict(rows=1, answers=1, coverage=1.0, precision=0.0, false_accepts=1, false_acceptance=1.0,
+                                                 not_checked=0, abstentions=2, abstention_rate=0.6667, correct_abstentions=2,
+                                                 final_abstention_rate=1.0))
+        self.assertEqual((r["two-hop"]["coverage"], r["two-hop"]["precision"], r["two-hop"]["false_acceptance"], r["two-hop"]["not_checked"]),
+                         (0.5, 1.0, 0.0, 1))
+        self.assertEqual((r["all"]["rows"], r["all"]["answers"], r["all"]["precision"], r["all"]["false_accepts"], r["all"]["false_acceptance"]),
+                         (3, 6, 0.5, 2, 0.5))
+        self.assertIsNone(verifier_eval.evaluate([{**rows[0], "candidates": [cand("417", False)]}])["single-hop"]["precision"])
+
+    def test_scripted_run_then_reverify(self):
+        cfg = json.loads(DEV_CONFIG.read_text("utf-8"))
+        tasks = runner.load_tasks(cfg["tasks"])
+
+        def script(msgs, temp, seed):
+            t = next(t for t in tasks if t.prompt in msgs[-1]["content"])
+            tab, ev, s = t.public_data["sentences"], t.gold["evidence"], t.meta["stratum"]
+            if s == "multi-evidence":  # wrong, and the number is in no quote
+                return reply("7777", ev, [tab[i] for i in ev])
+            if s == "unanswerable":
+                first = next(iter(tab))
+                return reply(ABSTAIN) if seed % 2 == 0 else reply("4242", [first], [tab[first]])
+            return reply(t.gold["answer"], ev, [tab[i] for i in ev])
+        small = {**cfg, "arms": [a for a in cfg["arms"] if a["label"] in ("direct", "sc8")]}
+        with tempfile.TemporaryDirectory() as out:
+            runner.execute(small, model=ScriptedModel(script), out=out, limit=12)
+            raws = [str(Path(out) / a / "raw.jsonl") for a in ("direct", "sc8")]
+            rows = [json.loads(l) for p in raws for l in Path(p).read_text("utf-8").splitlines()]
+            logged = verifier_eval.evaluate(rows)
+            self.assertEqual(logged["all"]["coverage"], 0.0)  # these arms do not verify: every answer is unchecked
+            self.assertEqual(logged["all"]["not_checked"], logged["all"]["answers"])
+            r = verifier_eval.evaluate(rows, DocumentDomain(**cfg["domain_options"]), {t.id: t for t in tasks})
+            for s in ("single-hop", "two-hop"):
+                self.assertEqual((r[s]["coverage"], r[s]["precision"], r[s]["false_accepts"]), (1.0, 1.0, 0), s)
+            self.assertEqual((r["multi-evidence"]["coverage"], r["multi-evidence"]["precision"]), (0.0, None))
+            u = r["unanswerable"]
+            self.assertEqual((u["false_accepts"], u["correct_abstentions"], u["rows"]), (0, u["abstentions"], 4))
+            self.assertGreater(u["abstentions"], 0)
+            self.assertGreater(u["answers"], 0)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                verifier_eval.main(raws + ["--config", str(DEV_CONFIG)])
+            self.assertEqual(json.loads(buf.getvalue()), r)
+
+
+class DevConfig(unittest.TestCase):
+    def test_dev_config_arms_tasks_and_context_fit(self):
+        cfg = json.loads(DEV_CONFIG.read_text("utf-8"))
+        arms = {a["label"]: a for a in cfg["arms"]}
+        self.assertEqual(list(arms), ["direct", "refine3", "sc8", "escalate"])
+        self.assertEqual((arms["direct"]["strategy"], arms["refine3"]["rounds"], arms["sc8"]["n"]), ("direct", 3, 8))
+        self.assertEqual(arms["escalate"]["strategy"], "escalate")  # placeholder: the strategy is written elsewhere
+        d = runner.load_domain(cfg["domain"], cfg["domain_options"])
+        self.assertEqual(d.verification, "provenance")
+        tasks = runner.load_tasks(cfg["tasks"])
+        self.assertEqual(len(tasks), 6 * sum(x["count"] for x in cfg["tasks"]["documents"]))
+        self.assertEqual({t.meta["stratum"] for t in tasks}, set(STRATUM.values()))
+        self.assertEqual({t.meta["distractors"] for t in tasks}, {1, 3})
+        max_out = max(a["gen"]["max_tokens"] for a in cfg["arms"])
+        for t in tasks:
+            est = sum(estimate_tokens(m["content"]) for m in d.solve_messages(t.public(), True)) + 400
+            self.assertLessEqual(est + max_out, cfg["model"]["num_ctx"], t.id)
+            self.assertTrue(all(f"[{i}]" in t.prompt for i in t.gold["evidence"]), t.id)  # gold evidence is in the passages
 
 
 if __name__ == "__main__":

@@ -20,6 +20,12 @@ unique within a document).
 
 Multi-document variant: n_docs > 1 splits the sections into consecutive documents of different genres with ids
 'D<k>.S<s>.<n>'; distant-dependency questions then cross documents.
+
+Difficulty knobs: `words` (document length) and `distractors` (distractor density; the default 1 leaves ids, texts,
+sentences and questions exactly as before). distractors = d > 1 adds d - 1 more near-duplicates per planted fact where a type has them: depot
+variants with other directions (single_hop, at most 3 extra; unanswerable depot form, at most 2 extra), former-head
+sentences for the gold division (multi_hop), decoy-plant quarterly counts (aggregation, at most 4 in all).
+STRATUM maps each question type to its difficulty stratum (see README.md for the rubric).
 """
 import random
 
@@ -66,6 +72,10 @@ FILLER = [
     lambda r: f"A short note on {r.choice(OBJ)} was {r.choice(VERB)} to all teams {r.choice(TAIL)}.",
 ]
 ABSTAIN = "NOT IN DOCUMENT"
+# stratum = how the gold answer is supported: one sentence, a bridge-entity chain of two, several independent
+# sentences combined, or nothing (abstention is correct)
+STRATUM = dict(single_hop="single-hop", temporal="single-hop", multi_hop="two-hop", contradiction="multi-evidence",
+               aggregation="multi-evidence", unanswerable="unanswerable")
 
 
 class _Gen:
@@ -106,7 +116,8 @@ class _Gen:
         return text
 
 
-def _plant(g: _Gen, per_type: int) -> list[dict]:
+def _plant(g: _Gen, per_type: int, distractors: int = 1) -> list[dict]:
+    extra = distractors - 1  # 0 by default: no extra rng draws, so the default output is unchanged
     rng, qs = g.rng, []
     items, policies, kinds = rng.sample(ITEMS, len(ITEMS)), rng.sample(POLICIES, len(POLICIES)), rng.sample(KINDS, len(KINDS))
     # decoy approval chain shared by the document
@@ -119,11 +130,15 @@ def _plant(g: _Gen, per_type: int) -> list[dict]:
         v = g.num(100, 990)
         ev = [g.put(rng.randrange(g.n), f"The {x} depot has a storage capacity of {v} pallets.")]
         g.put(rng.randrange(g.n), f"The {x} {dirs[0]} depot has a storage capacity of {g.num(100, 990)} pallets.")
+        for d in [d for d in DIRS if d != dirs[0]][:extra]:
+            g.put(rng.randrange(g.n), f"The {x} {d} depot has a storage capacity of {g.num(100, 990)} pallets.")
         qs.append(dict(type="single_hop", question=f"What is the storage capacity, in pallets, of the {x} depot?", answer=str(v), evidence=ev))
 
         person, deputy, dv, item = f"{g.name()} {g.name(3)}", f"{g.name()} {g.name(3)}", g.name(), items.pop()
         fact = g.put(g.early(), f"{person} was appointed head of the {dv} division in {rng.choice(MONTHS)} {rng.randint(2015, 2022)}.")
         g.put(rng.randrange(g.n), f"{deputy} serves as deputy head of the {dv} division.")
+        for _ in range(extra):  # earlier than every appointment year (2015-2022), so the gold stays unambiguous
+            g.put(rng.randrange(g.n), f"{g.name()} {g.name(3)} was head of the {dv} division until {rng.randint(2005, 2014)}.")
         rule = g.put(g.late(), f"Requests for {item} must be approved by the head of the {dv} division.")
         qs.append(dict(type="multi_hop", question=f"According to the document, which person must approve requests for {item}? Give the person's full name.",
                        answer=person, evidence=[fact, rule]))
@@ -153,7 +168,7 @@ def _plant(g: _Gen, per_type: int) -> list[dict]:
         secs = [round(j * (g.n - 1) / (k - 1)) for j in range(k)]
         ev = [g.put(s, f"During the {QUARTERS[j]} quarter, the {z} plant logged {c} safety incidents.") for j, (s, c) in enumerate(zip(secs, counts))]
         decoy = g.name()
-        for j in range(2):
+        for j in range(min(4, 2 + extra)):
             g.put(rng.randrange(g.n), f"During the {QUARTERS[j]} quarter, the {decoy} plant logged {g.num(10, 60)} safety incidents.")
         qs.append(dict(type="aggregation", question=f"What is the total number of safety incidents logged at the {z} plant across all quarters reported in the document?",
                        answer=str(sum(counts)), evidence=ev))
@@ -162,6 +177,8 @@ def _plant(g: _Gen, per_type: int) -> list[dict]:
             y = g.name()
             g.put(rng.randrange(g.n), f"The {y} depot has a storage capacity of {g.num(100, 990)} pallets.")
             g.put(rng.randrange(g.n), f"The {y} {dirs[0]} depot has a storage capacity of {g.num(100, 990)} pallets.")
+            for d in [d for d in DIRS if d not in dirs][:extra]:
+                g.put(rng.randrange(g.n), f"The {y} {d} depot has a storage capacity of {g.num(100, 990)} pallets.")
             q = f"What is the storage capacity, in pallets, of the {y} {dirs[1]} depot?"
         else:
             q = f"According to the document, which person must approve requests for {items.pop()}? Give the person's full name."
@@ -169,13 +186,15 @@ def _plant(g: _Gen, per_type: int) -> list[dict]:
     return qs
 
 
-def generate_document(seed: int, words: int, n_docs: int = 1, per_type: int = 1) -> dict:
+def generate_document(seed: int, words: int, n_docs: int = 1, per_type: int = 1, distractors: int = 1) -> dict:
     """One document (or a set of n_docs documents) of about `words` words with per_type questions of each type.
-    Returns dict(id, words, n_docs, n_sections, texts, sentences (list of Sent), questions)."""
+    Returns dict(id, words, n_docs, n_sections, distractors, texts, sentences (list of Sent), questions)."""
+    if distractors < 1:
+        raise ValueError("distractors must be >= 1")
     rng = random.Random(f"documents-{seed}-{words}-{n_docs}-{per_type}")
     n = max(6, words // 170, 2 * n_docs)
     g = _Gen(rng, n)
-    qs = _plant(g, per_type)
+    qs = _plant(g, per_type, distractors)
     planted_words = sum(len(t.split()) for _, t in g.plants)
     quota = max(30, (words - planted_words) // n)
     sections = []
@@ -220,14 +239,15 @@ def generate_document(seed: int, words: int, n_docs: int = 1, per_type: int = 1)
             assert q["span_sections"] >= (n - 1) // 2, (q, n)
         q["id"] = f"{q['type']}-{i // 6}"
         q.setdefault("superseded", None)
-    return dict(id=f"doc{seed}-{words}w-{n_docs}d", target_words=words, words=sum(len(s.text.split()) for s in sents), n_docs=n_docs, n_sections=n,
-                texts=texts, sentences=sents, questions=qs)
+    dx = f"-{distractors}x" if distractors != 1 else ""
+    return dict(id=f"doc{seed}-{words}w-{n_docs}d{dx}", target_words=words, words=sum(len(s.text.split()) for s in sents), n_docs=n_docs,
+                n_sections=n, distractors=distractors, texts=texts, sentences=sents, questions=qs)
 
 
 def generate(seed: int, specs: list[dict], per_type: int = 1) -> list[dict]:
-    """specs: [{"words": 2000, "n_docs": 1, "count": 1}, ...]; each spec yields `count` documents."""
+    """specs: [{"words": 2000, "n_docs": 1, "count": 1, "distractors": 1}, ...]; each spec yields `count` documents."""
     out = []
     for j, sp in enumerate(specs):
         for c in range(sp.get("count", 1)):
-            out.append(generate_document(seed * 1000 + j * 100 + c, sp["words"], sp.get("n_docs", 1), per_type))
+            out.append(generate_document(seed * 1000 + j * 100 + c, sp["words"], sp.get("n_docs", 1), per_type, sp.get("distractors", 1)))
     return out
