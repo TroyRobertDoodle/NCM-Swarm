@@ -1,15 +1,62 @@
 {
-  "name": "code-dev-qwen8b",
-  "purpose": "EXPLORATORY development run on the difficulty-stratified code set (20 tasks per level). Not confirmatory; no claim may rest on it. The escalate arm needs the 'escalate' strategy, which does not exist yet: run this config only after it is in apcr/strategies.py. Candidate code runs only in the sandbox (apcr/domains/code/sandbox.py).",
-  "model": {"backend": "ollama", "name": "qwen-local", "think": false, "num_ctx": 4096},
-  "domain": "code",
-  "domain_options": {"self_tests": false},
-  "tasks": {"source": "code_jsonl", "path": "apcr/domains/code/dev_tasks.jsonl"},
-  "seed_base": 2000,
-  "arms": [
-    {"label": "direct", "strategy": "direct", "gen": {"temperature": 0.0, "max_tokens": 1200}},
-    {"label": "refine", "strategy": "sequential_refine", "rounds": 3, "gen": {"temperature": 0.0, "max_tokens": 1200}},
-    {"label": "sc", "strategy": "independent_sampling", "n": 8, "gen": {"temperature": 0.7, "max_tokens": 1200}, "concurrency": 1},
-    {"label": "escalate", "strategy": "escalate", "gen": {"temperature": 0.7, "max_tokens": 1200}, "concurrency": 1}
-  ]
+ "name": "code-dev-qwen8b",
+ "purpose": "EXPLORATORY development run on the difficulty-stratified code set (20 tasks per level). Not confirmatory; no claim may rest on it. Escalation uses a quorum of 2 for unverified majority decisions; verification runs the public examples in the sandbox. Candidate code runs only in the sandbox (apcr/domains/code/sandbox.py).",
+ "model": {
+  "backend": "ollama",
+  "name": "qwen-local",
+  "think": false,
+  "num_ctx": 4096
+ },
+ "domain": "code",
+ "domain_options": {
+  "self_tests": false
+ },
+ "tasks": {
+  "source": "code_jsonl",
+  "path": "apcr/domains/code/dev_tasks.jsonl"
+ },
+ "seed_base": 2000,
+ "arms": [
+  {
+   "label": "direct",
+   "strategy": "direct",
+   "gen": {
+    "temperature": 0.0,
+    "max_tokens": 1200
+   }
+  },
+  {
+   "label": "refine",
+   "strategy": "sequential_refine",
+   "rounds": 3,
+   "gen": {
+    "temperature": 0.0,
+    "max_tokens": 1200
+   }
+  },
+  {
+   "label": "sc",
+   "strategy": "independent_sampling",
+   "n": 8,
+   "gen": {
+    "temperature": 0.7,
+    "max_tokens": 1200
+   },
+   "concurrency": 1
+  },
+  {
+   "label": "escalate",
+   "strategy": "escalate",
+   "gen": {
+    "temperature": 0.7,
+    "max_tokens": 1200
+   },
+   "concurrency": 1,
+   "refine_rounds": 1,
+   "parallel_max": 6,
+   "step": 2,
+   "parallel_agree": 1,
+   "min_support": 2
+  }
+ ]
 }

@@ -178,3 +178,37 @@ class ConfirmatoryTests(unittest.TestCase):
         self.assertAlmostEqual(out["H1"]["accuracy"], 0.75)
         self.assertEqual(out["H2"]["estimate"], 1.0)
         self.assertEqual((out["H3"]["verified"], out["H3"]["precision"]), (20, 1.0))
+
+
+class PalQuorumAccounting(unittest.TestCase):
+    def setUp(self):
+        self.d, self.t = MathDomain(verifier="provenance"), Task("t", COUNT, "28").public()
+
+    def test_pal_uses_the_derivation_value_not_the_stated_answer(self):
+        from apcr.strategies import PAL
+        o = PAL(ScriptedModel(lambda m, t, s: reply(30, GOOD)), self.d).run(self.t)  # states 30, derivation gives 28
+        self.assertEqual((o.answer, o.candidates[0]["verify_detail"]), (28, "program"))
+        o = PAL(ScriptedModel(lambda m, t, s: reply(30, ["x = comb(5)"])), self.d).run(self.t)
+        self.assertEqual((o.answer, o.candidates[0]["verify_detail"]), (30, "stated"))
+        o = PAL(ScriptedModel(lambda m, t, s: reply(30, ["x = comb(5)"])), self.d, fallback_stated=False).run(self.t)
+        self.assertTrue(o.abstained)
+
+    def test_pal_sampling_votes_over_program_answers(self):
+        from apcr.strategies import PAL
+        ans = {0: (30, GOOD), 1: (28, GOOD), 2: (30, ["w = 30 + 5 - 5"])}
+        o = PAL(ScriptedModel(lambda m, t, s: reply(*ans[s % 1000])), self.d, gen=Gen(0.7, 512), n=3).run(self.t)
+        self.assertEqual(o.answer, 28)  # program answers 28, 28, (30 is asserted? no: PAL ignores provenance) 30
+
+    def test_quorum(self):
+        seeded = {0: 30, 1: 28, 2: 27}
+        m = ScriptedModel(lambda msgs, t, s: reply(seeded[s % 1000]))
+        o = IndependentSampling(m, self.d, n=3, min_support=2).run(self.t)
+        self.assertTrue(o.abstained)  # three different answers: no answer has 2 votes
+        m = ScriptedModel(lambda msgs, t, s: reply(30, ["w = 30"]))
+        o = Escalate(m, self.d, gen=Gen(0.7, 512), parallel_max=2, min_support=5).run(self.t)
+        self.assertTrue(o.abstained)  # 4 unverified votes for 30 < quorum 5
+
+    def test_verification_overhead_is_recorded(self):
+        o = Escalate(ScriptedModel(lambda m, t, s: reply(28, GOOD)), self.d).run(self.t)
+        self.assertIsNotNone(o.candidates[0]["verify_ms"])
+        self.assertGreaterEqual(o.cost["verify_ms"], 0)
