@@ -34,10 +34,21 @@ class Model:
         return dict(backend=type(self).__name__, name=self.name)
 
 
-def _post(url: str, body: dict, timeout: float) -> dict:
+def _post(url: str, body: dict, timeout: float, attempts: int = 3) -> dict:
+    """POST with a bounded retry for transport failures (server restart, dropped connection). A failed attempt returns no
+    tokens, so the ledger is unaffected; HTTP errors with a response (4xx/5xx) are not retried."""
+    import urllib.error
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.loads(r.read().decode())
+    for k in range(attempts):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.loads(r.read().decode())
+        except urllib.error.HTTPError:
+            raise
+        except (urllib.error.URLError, ConnectionError, TimeoutError):
+            if k == attempts - 1:
+                raise
+            time.sleep(5 * (k + 1))
 
 
 class OllamaModel(Model):

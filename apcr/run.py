@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 
 from . import __version__
+from . import checkpoint as ckpt
 from .domain import Task
 from .models import Model, from_config
 from .safe_math import fmt
@@ -112,6 +113,8 @@ def execute(cfg: dict, model: Model | None = None, out=None, limit: int | None =
     if limit:
         tasks = tasks[:limit]
     out = Path(out or Path("runs/apcr") / cfg["name"])
+    lockfile = ckpt.lock(out)
+    commit = ckpt.git_commit(Path(__file__).parent)
     arms = []
     for arm in cfg["arms"]:
         d = out / arm["label"]
@@ -119,7 +122,7 @@ def execute(cfg: dict, model: Model | None = None, out=None, limit: int | None =
         proto = dict(config=cfg, config_sha256=cfg_hash, arm=arm, apcr_version=__version__, model=model.describe(),
                      python=platform.python_version(), system=platform.platform(), n_tasks=len(tasks),
                      task_ids_sha256=hashlib.sha256("\n".join(t.id for t in tasks).encode()).hexdigest(),
-                     start_utc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+                     code_commit=commit, start_utc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
         pf = d / "protocol.json"
         if pf.exists():
             old = json.loads(pf.read_text("utf-8"))
@@ -128,10 +131,30 @@ def execute(cfg: dict, model: Model | None = None, out=None, limit: int | None =
         else:
             pf.write_text(json.dumps(proto, indent=1), "utf-8")
         raw = d / "raw.jsonl"
-        done = {json.loads(l)["id"] for l in raw.read_text("utf-8").splitlines() if l.strip()} if raw.exists() else set()
+        done = {r["id"] for r in ckpt.read_rows(raw)}
         spec = {k: v for k, v in arm.items() if k != "label"}
         arms.append((arm["label"], spec, raw, done))
     seed_base = cfg.get("seed_base", 0)
+    already = sum(len(a[3]) for a in arms)
+    ckpt.event(out, "resume" if already else "start", code_commit=commit, rows_already_done=already, n_tasks=len(tasks))
+    try:
+        _loop(tasks, arms, seed_base, model, domain)
+    except BaseException as e:  # rows written so far stay valid for resume; record why the run stopped
+        ckpt.event(out, "stopped", reason=type(e).__name__, detail=str(e)[:300])
+        lockfile.unlink(missing_ok=True)
+        raise
+    ckpt.event(out, "complete")
+    lockfile.unlink(missing_ok=True)
+    result = {}
+    for label, spec, raw, _ in arms:
+        s = summarize(ckpt.read_rows(raw))
+        (raw.parent / "summary.json").write_text(json.dumps(s, indent=1), "utf-8")
+        result[label] = s
+        print(label, json.dumps({k: s[k] for k in ("n", "correct", "abstain", "incorrect_accepts", "mean_tokens", "mean_calls", "mean_wall_ms")}))
+    return result
+
+
+def _loop(tasks, arms, seed_base, model, domain):
     for i, task in enumerate(tasks):
         for label, spec, raw, done in arms:
             if task.id in done:
@@ -142,17 +165,8 @@ def execute(cfg: dict, model: Model | None = None, out=None, limit: int | None =
             row = dict(id=task.id, meta=task.meta, answer=fmt(o.answer) if hasattr(o.answer, "denominator") else o.answer,
                        gold=task.gold, correct=bool(correct), abstained=o.abstained, stop_reason=o.stop_reason, cost=o.cost,
                        decisions=o.decisions, candidates=o.candidates, events=o.events)
-            with raw.open("a", encoding="utf-8") as f:
-                f.write(json.dumps(row) + "\n")
+            ckpt.append_row(raw, row)
         print(f"{i + 1}/{len(tasks)} {task.id}", file=sys.stderr, flush=True)
-    result = {}
-    for label, spec, raw, _ in arms:
-        rows = [json.loads(l) for l in raw.read_text("utf-8").splitlines() if l.strip()]
-        s = summarize(rows)
-        (raw.parent / "summary.json").write_text(json.dumps(s, indent=1), "utf-8")
-        result[label] = s
-        print(label, json.dumps({k: s[k] for k in ("n", "correct", "abstain", "incorrect_accepts", "mean_tokens", "mean_calls", "mean_wall_ms")}))
-    return result
 
 
 if __name__ == "__main__":
