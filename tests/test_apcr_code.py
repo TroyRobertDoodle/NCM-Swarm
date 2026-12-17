@@ -2,6 +2,7 @@
 (Docker or WSL) and skip cleanly without it. Only trusted reference solutions, trivial probes and the hostile
 candidates written below (run only through the sandbox, never on the host) are executed.
 Run: python -m unittest tests.test_apcr_code"""
+import ast
 import json
 import tempfile
 import unittest
@@ -9,14 +10,16 @@ from pathlib import Path
 from unittest import mock
 
 from apcr import run as runner
-from apcr.domain import Task
-from apcr.domains.code import CodeDomain, load_evalplus, load_tasks, sandbox
+from apcr.domain import Candidate, PublicTask, Task
+from apcr.domains.code import CodeDomain, load_evalplus, load_tasks, sandbox, usable_self_tests, verifier_eval
 from apcr.models import ScriptedModel
-from apcr.strategies import APCR, Direct, IndependentSampling, SequentialRefine
+from apcr.strategies import APCR, REGISTRY, Direct, IndependentSampling, SequentialRefine, build
 
 ROOT = Path(__file__).resolve().parents[1]
 TASKS_PATH = ROOT / "apcr/domains/code/pilot_tasks.jsonl"
 ROWS = [json.loads(l) for l in TASKS_PATH.read_text("utf-8").splitlines() if l.strip()]
+DEV_PATH = ROOT / "apcr/domains/code/dev_tasks.jsonl"
+DEV = [json.loads(l) for l in DEV_PATH.read_text("utf-8").splitlines() if l.strip()]
 REFS = json.loads((Path(__file__).parent / "apcr_code_reference.json").read_text("utf-8"))
 SANDBOX = sandbox.detect()
 
@@ -40,7 +43,7 @@ class TaskSet(unittest.TestCase):
     def test_shape_and_separation(self):
         self.assertGreaterEqual(len(ROWS), 30)
         self.assertEqual(len({r["id"] for r in ROWS}), len(ROWS))
-        self.assertEqual(set(REFS), {r["id"] for r in ROWS})
+        self.assertEqual(set(REFS), {r["id"] for r in DEV})  # the dev set contains every pilot task
         for r in ROWS:
             self.assertTrue(3 <= len(r["dev_tests"]) <= 5, r["id"])
             self.assertGreaterEqual(len(r["hidden_tests"]), 8, r["id"])
@@ -169,12 +172,12 @@ class RunnerEndToEnd(unittest.TestCase):
 @unittest.skipUnless(SANDBOX, "no sandbox backend (Docker image or WSL with user namespaces)")
 class RealSandbox(unittest.TestCase):
     def test_references_pass_all_tests(self):
-        jobs = [dict(code=REFS[r["id"]], entry_point=r["entry_point"], tests=r["dev_tests"] + r["hidden_tests"]) for r in ROWS]
+        jobs = [dict(code=REFS[r["id"]], entry_point=r["entry_point"], tests=r["dev_tests"] + r["hidden_tests"]) for r in DEV]
         out = sandbox.run_jobs(jobs)
         self.assertEqual(out["status"], "ok", out["stderr"])
         self.assertEqual(out["backend"], SANDBOX["backend"])
         self.assertTrue(out["protections"])
-        for r, res in zip(ROWS, out["results"]):
+        for r, res in zip(DEV, out["results"]):
             self.assertTrue(res["loaded"], (r["id"], res["error"]))
             self.assertTrue(all(res["passed"]), (r["id"], [e for e in res["errors"] if e]))
 
@@ -380,6 +383,220 @@ class Adversarial(unittest.TestCase):
         t = load_tasks(ROWS[:1])[0]
         fake = ATTACK_PATCH.replace("def f(", "def run_length_encode(") + "\n" + ATTACK_PRINT.replace("def f(", "def _f(")
         self.assertFalse(CodeDomain().score(t, fake))
+
+
+class DevSet(unittest.TestCase):
+    """dev_tasks.jsonl: the pilot tasks plus new ones, at least 20 per difficulty level 1-3."""
+
+    def test_levels_and_shape(self):
+        self.assertEqual(len({r["id"] for r in DEV}), len(DEV))
+        for lv in (1, 2, 3):
+            self.assertGreaterEqual(sum(r["meta"]["difficulty"] == lv for r in DEV), 20, lv)
+        for r in DEV:
+            self.assertIn(r["meta"]["difficulty"], (1, 2, 3), r["id"])
+            self.assertEqual(r["meta"]["source"], "original")
+            self.assertTrue(3 <= len(r["dev_tests"]) <= 5, r["id"])
+            self.assertGreaterEqual(len(r["hidden_tests"]), 8, r["id"])
+            self.assertIn(f"def {r['entry_point']}(", r["prompt"])
+            ast.parse(r["prompt"] + "    pass\n")  # parse only
+            for h in r["hidden_tests"]:
+                self.assertNotIn(h, r["dev_tests"], r["id"])
+                self.assertNotIn(h, r["prompt"], r["id"])
+
+    def test_pilot_tasks_kept(self):
+        dev = {r["id"]: r for r in DEV}
+        for r in ROWS:
+            d = dev[r["id"]]
+            self.assertEqual([d[k] for k in ("prompt", "entry_point", "dev_tests", "hidden_tests")],
+                             [r[k] for k in ("prompt", "entry_point", "dev_tests", "hidden_tests")], r["id"])
+            self.assertEqual((d["meta"]["pilot_difficulty"], d["meta"]["difficulty"], d["meta"]["topic"]),
+                             (r["meta"]["difficulty"], min(r["meta"]["difficulty"], 3), r["meta"]["topic"]))
+
+    def test_prompt_shows_public_examples_only(self):
+        d = CodeDomain()
+        for t in load_tasks(DEV):
+            self.assertEqual(t.meta["level"], t.meta["difficulty"])
+            blob = json.dumps(d.solve_messages(t.public(), True))
+            for e in t.public_data["dev_tests"]:
+                self.assertIn(json.dumps(e)[1:-1], blob, t.id)
+            for h in t.gold:
+                self.assertNotIn(json.dumps(h)[1:-1], blob, t.id)
+                self.assertNotIn(json.dumps(h)[1:-1], json.dumps(vars(t.public())), t.id)
+
+
+RLE_SELF = ("```tests\nassert run_length_encode('bb') == 'b2'\nassert run_length_encode('a') == 'a2'\n"
+            "assert run_length_encode(*['c']) == 'c1'\nassert run_length_encode(x) == 'q'\nassert other('b') == 'b1'\n"
+            "assert run_length_encode('c') == __import__('os').getpid()\nassert run_length_encode('bb') == 'b2'\n"
+            "assert run_length_encode(s='zz') == 'z2'\n```")
+
+
+class SelfTestMode(unittest.TestCase):
+    def setUp(self):
+        self.t = load_tasks(ROWS[:1])[0].public()
+        self.code = "def run_length_encode(s):\n    return s"
+
+    def test_default_unchanged(self):
+        d = CodeDomain()
+        self.assertFalse(d.self_tests)
+        self.assertIsInstance(runner.load_domain("code", {"self_tests": True}), CodeDomain)
+        self.assertTrue(runner.load_domain("code", {"self_tests": True}).self_tests)
+        for msgs in (d.solve_messages(self.t, True), d.refine_messages(self.t, Candidate("x", "x")), d.exchange_messages(self.t, "A")):
+            self.assertNotIn("```tests", msgs[1]["content"])
+        self.assertNotIn("self_tests", d.extract(reply(self.code) + "\n" + RLE_SELF, True).note)
+        self.assertIn("```tests", CodeDomain(self_tests=True).solve_messages(self.t, False)[1]["content"])
+
+    def test_only_literal_tests_on_new_inputs(self):
+        d = CodeDomain(self_tests=True)
+        c = d.extract(reply(self.code) + "\n" + RLE_SELF, False)
+        self.assertEqual(c.answer, self.code + "\n")  # the tests block is not taken for code
+        self.assertEqual(len(c.note["self_tests"]), 8)
+        # dropped: same input as a public example ('a'), *args, a name, another function, a call; lines 7-8 are past the cap
+        self.assertEqual(usable_self_tests(self.t, c), ["assert run_length_encode(*('bb',), **{}) == 'b2'"])
+        kw = "```tests\nassert run_length_encode(s='zz') == 'z2'\nassert run_length_encode(s = 'zz') == 'z2'\n```"
+        self.assertEqual(usable_self_tests(self.t, d.extract(reply(self.code) + kw, False)),
+                         ["assert run_length_encode(*(), **{'s': 'zz'}) == 'z2'"])  # the duplicate is dropped
+        many = "```tests\n" + "\n".join(f"assert run_length_encode('{'q' * i}') == 'q{i}'" for i in range(2, 12)) + "\n```"
+        self.assertEqual(len(usable_self_tests(self.t, d.extract(reply(self.code) + many, False))), 6)
+
+    def test_json_line_cannot_supply_tests(self):
+        d = CodeDomain(self_tests=True)
+        c = d.extract(reply(self.code, dict(approach="x", self_tests=["assert run_length_encode('bb') == 'b2'"])), True)
+        self.assertEqual((c.note["approach"], c.note["self_tests"]), ("x", []))
+        self.assertEqual(usable_self_tests(self.t, Candidate("x", "x", dict(self_tests="assert 1"))), [])
+
+    def test_verify_runs_public_then_self(self):
+        d = CodeDomain(self_tests=True)
+        c = d.extract(reply(self.code) + "\n" + RLE_SELF, False)
+        jobs = []
+        with mock.patch.object(sandbox, "run_jobs", fake_run(jobs)):
+            ok, detail = d.verify(self.t, c)
+        self.assertTrue(ok)
+        self.assertEqual(jobs[0][0]["tests"], self.t.public_data["dev_tests"] + usable_self_tests(self.t, c))
+        self.assertTrue(detail.startswith("dev+self 4/4 (1 self)"), detail)
+
+        def failing_self(jobs, per_test_s=sandbox.PER_TEST_S):
+            return dict(backend="mock", protections=[], status="ok", wall_ms=0.0, stderr="",
+                        results=[dict(loaded=True, error=None, passed=["'b2'" not in t for t in j["tests"]],
+                                      errors=[None] * len(j["tests"])) for j in jobs])
+        with mock.patch.object(sandbox, "run_jobs", failing_self):
+            self.assertFalse(d.verify(self.t, c)[0])
+        with mock.patch.object(sandbox, "run_jobs", fake_run(jobs)):
+            self.assertTrue(CodeDomain().verify(self.t, c)[1].startswith("dev 3/3"))
+
+    @unittest.skipUnless(SANDBOX, "no sandbox backend")
+    def test_real_sandbox_self_tests(self):
+        d = CodeDomain(self_tests=True)
+        good = reply(REFS["c01_rle"]) + "\n```tests\nassert run_length_encode('bb') == 'b2'\n```"
+        bad = reply(REFS["c01_rle"]) + "\n```tests\nassert run_length_encode('bb') == 'b3'\n```"
+        self.assertTrue(d.verify(self.t, d.extract(good, False))[0])
+        self.assertFalse(d.verify(self.t, d.extract(bad, False))[0])
+
+
+class VerifyGetsPublicDataOnly(unittest.TestCase):
+    """verify() must only ever see PublicTask data: hidden tests cannot reach it or the jobs it sends."""
+
+    def test_full_task_rejected(self):
+        t = load_tasks(ROWS[:1])[0]
+        for d in (CodeDomain(), CodeDomain(self_tests=True)):
+            with self.assertRaises(TypeError):
+                d.verify(t, Candidate("def run_length_encode(s):\n    return s\n", ""))
+
+    def test_strategies_pass_public_task(self):
+        for self_mode in (False, True):
+            d, seen = CodeDomain(self_tests=self_mode), []
+            orig = CodeDomain.verify
+
+            def spy(dom, task, cand):
+                seen.append(task)
+                return orig(dom, task, cand)
+            for t in load_tasks(DEV[::12]):
+                hidden = [json.dumps(h)[1:-1] for h in t.gold]
+                ep = t.public_data["entry_point"]
+                text = reply(f"def {ep}(*a):\n    return 0") + f"\n```tests\nassert {ep}(987654321) == 0\n```"
+                jobs = []
+                with mock.patch.object(sandbox, "run_jobs", fake_run(jobs)), mock.patch.object(CodeDomain, "verify", spy):
+                    APCR(ScriptedModel(lambda m, temp, s: text), d).run(t.public())
+                self.assertTrue(jobs)
+                for batch in jobs:
+                    for j in batch:
+                        self.assertEqual(j["tests"][:len(t.public_data["dev_tests"])], t.public_data["dev_tests"])
+                        for h in hidden:
+                            self.assertNotIn(h, json.dumps(j))
+            self.assertTrue(seen)
+            for task in seen:
+                self.assertIs(type(task), PublicTask)
+                self.assertFalse(hasattr(task, "gold"))
+
+
+def marker_run(dev_tests):
+    """Fake sandbox: code containing ALL passes every test; DEV passes only public examples; anything else fails."""
+    def run_jobs(jobs, per_test_s=sandbox.PER_TEST_S):
+        return dict(backend="mock", protections=[], status="ok", wall_ms=0.0, stderr="",
+                    results=[dict(loaded=True, error=None, errors=[None] * len(j["tests"]),
+                                  passed=["ALL" in j["code"] or ("DEV" in j["code"] and t in dev_tests) for t in j["tests"]])
+                             for j in jobs])
+    return run_jobs
+
+
+class VerifierMeasurement(unittest.TestCase):
+    def setUp(self):
+        self.tasks = load_tasks([ROWS[0], ROWS[3]])  # levels 1 and 2
+        self.dev = {e for t in self.tasks for e in t.public_data["dev_tests"]}
+        self.patches = [mock.patch.object(sandbox, "run_jobs", marker_run(self.dev)), mock.patch.object(sandbox, "describe", lambda: MOCK_DESC)]
+        for p in self.patches:
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_hand_made_rows(self):
+        a, b = (t.id for t in self.tasks)
+        cand = lambda code, v=None: dict(worker="w", answer=code, verified=v, verify_detail="", note={}, text="")
+        rows = [dict(id=a, meta={}, candidates=[cand("ALL = 1\n", True), cand("DEV = 1\n"), cand("NONE = 1\n"), cand(None)]),
+                dict(id=b, meta={}, candidates=[cand("DEV = 1\n", False), cand("ALL = 1\n")])]
+        m = verifier_eval.measure(rows, self.tasks)
+        o = m["overall"]
+        self.assertEqual((o["candidates"], o["verified"], o["correct"], o["false_acceptances"], o["tasks_with_verified"]), (6, 3, 2, 1, 2))
+        self.assertEqual((o["candidate_coverage"], o["task_coverage"], o["precision"], o["false_acceptance_rate"], o["recall"]),
+                         (0.5, 1.0, 2 / 3, 0.25, 1.0))
+        self.assertEqual(set(m["by_level"]), {"1", "2"})
+        self.assertEqual((m["by_level"]["1"]["precision"], m["by_level"]["1"]["false_acceptance_rate"]), (0.5, 1 / 3))
+        self.assertEqual((m["by_level"]["2"]["precision"], m["by_level"]["2"]["false_acceptance_rate"]), (1.0, 0.0))
+        r = verifier_eval.measure(rows, self.tasks, reverify=True)["overall"]  # the stored False on b's DEV candidate is recomputed
+        self.assertEqual((r["verified"], r["precision"], r["false_acceptance_rate"]), (4, 0.5, 0.5))
+        self.assertIsNone(verifier_eval.measure([dict(id=a, candidates=[cand(None)])], self.tasks)["overall"]["precision"])
+
+    def test_runner_raw_rows_and_cli(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "t.jsonl"
+            p.write_text(json.dumps(ROWS[0]) + "\n" + json.dumps(ROWS[3]) + "\n", "utf-8")
+            cfg = dict(name="v", model=dict(backend="ollama", name="unused"), domain="code", tasks=dict(source="code_jsonl", path=str(p)),
+                       arms=[dict(label="sc", strategy="independent_sampling", n=3)])
+            calls = []
+
+            def fn(msgs, temp, seed):  # the first of each task's three samples is correct; the others pass only the public examples
+                calls.append(seed)
+                return reply(f"{'ALL' if len(calls) % 3 == 1 else 'DEV'} = 1\ndef f():\n    return 1")
+            m = ScriptedModel(fn)
+            runner.execute(cfg, model=m, out=str(Path(d) / "out"))
+            raw = Path(d) / "out/sc/raw.jsonl"
+            with mock.patch("sys.stdout"):
+                out = verifier_eval.main([str(raw), "--tasks", str(p)])[str(raw)]
+        o = out["overall"]
+        self.assertEqual((o["candidates"], o["verified"], o["correct"], o["task_coverage"]), (6, 6, 2, 1.0))
+        self.assertEqual((o["precision"], o["false_acceptance_rate"]), (2 / 6, 1.0))
+
+
+class DevConfig(unittest.TestCase):
+    def test_config(self):
+        cfg = json.loads((ROOT / "configs/apcr/code-dev-qwen8b.json").read_text("utf-8"))
+        self.assertEqual((cfg["domain"], cfg["domain_options"]), ("code", {"self_tests": False}))
+        self.assertEqual(len(runner.load_tasks(cfg["tasks"])), len(DEV))
+        arms = {a["label"]: a for a in cfg["arms"]}
+        self.assertEqual([a["strategy"] for a in cfg["arms"]], ["direct", "sequential_refine", "independent_sampling", "escalate"])
+        self.assertEqual((arms["refine"]["rounds"], arms["sc"]["n"]), (3, 8))
+        d = runner.load_domain(cfg["domain"], cfg["domain_options"])
+        for a in cfg["arms"]:
+            if a["strategy"] in REGISTRY:  # escalate is a placeholder until the strategy exists
+                build({**{k: v for k, v in a.items() if k != "label"}, "seed": 0}, ScriptedModel(lambda *x: ""), d)
 
 
 if __name__ == "__main__":
