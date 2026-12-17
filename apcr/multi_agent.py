@@ -10,11 +10,73 @@ must be compared with self-consistency at equal token cost (apcr.coordination_an
 
 Answer-bearing candidates are labelled '<agent>.r<round>' so coordination_analysis can tell initial-round answers
 (r0) from later ones. Importing this module registers the strategies in strategies.REGISTRY.
+
+Debate controls (same agents, rounds and calls per round as the debate they control; only the exchanged content differs;
+analysed by apcr.collab_analysis): debate_selfonly (no peers: extra-round / self-refinement effect), debate_masked
+(peers' reasoning with answers removed: reasoning-content effect without answer voting) and conformity_probe (a
+DIAGNOSTIC, not a solving strategy: peers' answers replaced by one injected answer that no agent gave).
 """
+import json
+import random
 import re
+from fractions import Fraction
 
 from .budget import BudgetExceeded
 from .strategies import REGISTRY, Outcome, Strategy, _call, _cand_dict, _vote
+
+HIDDEN = "[hidden]"
+_JSON_ANSWER_KEY = re.compile(r"[\"']answer[\"']\s*:", re.I)
+_ANSWER_LINE = re.compile(r"^.*(?:final\s*answer|\banswer\b[\"'*_ ]*(?:is\b|[:=])).*$\n?", re.I | re.M)
+_BOX = re.compile(r"\\(?:boxed|fbox)\s*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}")
+
+
+def answer_forms(answer, domain) -> set[str]:
+    """Spellings of an answer to remove from shown text: its canonical key, and for numbers \\frac, decimal and 1,000 forms."""
+    if answer is None:
+        return set()
+    out = {str(domain.key(answer))}
+    if isinstance(answer, Fraction):
+        if answer.denominator == 1:
+            out.add(f"{answer.numerator:,}")
+        else:
+            out |= {f"\\frac{{{answer.numerator}}}{{{answer.denominator}}}", f"{answer.numerator / answer.denominator:.10g}"}
+    return {s for s in out if s.strip()}
+
+
+def mask_answers(text: str, answers=()) -> str:
+    """Peer text with answer-revealing content removed: JSON objects (structured notes) and any line still naming an
+    'answer' key, \\boxed{..}, lines stating a final answer ('Final answer: ..', 'The answer is ..', '**Answer:** ..'),
+    and every occurrence of the given answer spellings (so 'so 12 + 10 = 22' becomes '... = [hidden]').
+    shortcut: a derivation still shows how the result is computed; that is the reasoning content this arm keeps."""
+    dec, out, i = json.JSONDecoder(), [], 0
+    while i < len(text):
+        if text[i] == "{":
+            try:
+                obj, end = dec.raw_decode(text, i)
+                if isinstance(obj, dict):
+                    i = end
+                    continue
+            except json.JSONDecodeError:
+                pass
+        out.append(text[i])
+        i += 1
+    t = "\n".join(l for l in "".join(out).split("\n") if not _JSON_ANSWER_KEY.search(l))  # malformed JSON notes
+    t = _ANSWER_LINE.sub("", _BOX.sub(HIDDEN, t))
+    for s in sorted(answers, key=len, reverse=True):
+        t = re.sub(rf"(?<![\w.]){re.escape(s)}(?!\w|\.\d|/\d)", HIDDEN, t)
+    t = re.sub(r"```[\w-]*\s*```", "", t)
+    return re.sub(r"\n{3,}", "\n\n", t).strip()
+
+
+def decoy_answer(answers, seed: int) -> Fraction:
+    """Conformity-probe answer: the first numeric answer given (0 if none) plus a nonzero integer offset drawn from `seed`,
+    differing from every given answer and kept positive when that base is positive. Deterministic in (seed, answers).
+    It is not known to be wrong (gold is unseen here); collab_analysis flags tasks where it equals gold."""
+    nums = [a for a in answers if isinstance(a, Fraction)]
+    base = nums[0] if nums else Fraction(0)
+    offs = [s * k for k in range(1, 30) for s in (1, -1)]
+    random.Random(seed).shuffle(offs)
+    return next(base + o for o in offs if base + o not in nums and (base <= 0 or base + o > 0))
 
 
 def _augment(msgs: list[dict], extra: str | None = None, system: str | None = None) -> list[dict]:
@@ -89,9 +151,38 @@ class MultiAgentDebate(_Coordinated):
     """Du et al. (2023)-style debate. `n` agents answer independently (round 0); in each of `rounds` further rounds every
     agent sees its own previous answer plus the other agents' latest answers and the end of their reasoning, and answers
     again. Final: plurality over the agents' latest answers. With `early_stop`, stops once those answers are unanimous.
-    `roles` (optional list of system-prompt prefixes) is assigned round-robin to agents."""
+    `roles` (optional list of system-prompt prefixes) is assigned round-robin to agents.
+    `exchange` sets what a later round shows (each mode makes one call per agent per round):
+      full        own previous answer + peers' latest answers and the end of their reasoning (the debate);
+      self        own previous answer + the end of its own previous solution, no peers (control);
+      masked      own previous answer + peers' reasoning through mask_answers, answers hidden (control);
+      conformity  as full, but every peer's answer reads as one injected decoy_answer and its reasoning is masked
+                  (diagnostic; math domain only)."""
     name = "debate"
-    DEFAULTS = dict(n=3, rounds=2, early_stop=False, roles=None, structured=False, context_chars=600)
+    DEFAULTS = dict(n=3, rounds=2, early_stop=False, roles=None, structured=False, context_chars=600, exchange="full")
+    MODES = ("full", "self", "masked", "conformity")
+
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        mode = self.params["exchange"]
+        if mode not in self.MODES:
+            raise ValueError(f"exchange must be one of {self.MODES}, not {mode!r}")
+        if mode == "conformity" and getattr(self.domain, "name", None) != "math":
+            raise ValueError("the conformity probe needs numeric answers (math domain)")  # shortcut: numeric decoys only
+
+    def _extra(self, j, others, latest, shown_forms, decoy) -> str:
+        mode, n, own = self.params["exchange"], self.params["context_chars"], latest[j]
+        head = f"Your previous answer: {self._ans(own)}.\n"
+        tail = "\n\nReconsider the problem step by step and give your updated answer in the required format."
+        if mode == "full":
+            return head + f"Other agents' latest answers (any of them, and yours, may be wrong):\n{self._peers(others)}" + tail
+        if mode == "self":
+            return head + f"The end of your previous solution (it may be wrong):\n{own.text[-n:]}" + tail
+        shown = HIDDEN if mode == "masked" else decoy
+        peers = "\n".join(f"Agent {chr(65 + i)}: answer {shown}; end of reasoning: {mask_answers(c.text, shown_forms)[-n:]}"
+                          for i, c in enumerate(others))
+        what = "reasoning, with their answers hidden" if mode == "masked" else "answers"
+        return head + f"Other agents' latest {what} (any of them, and yours, may be wrong):\n{peers}" + tail
 
     def _unanimous(self, latest: dict) -> bool:
         keys = {self.domain.key(c.answer) if c.answer is not None else None for c in latest.values()}
@@ -106,6 +197,10 @@ class MultiAgentDebate(_Coordinated):
         latest = {j: c for j, c in enumerate(first) if c is not None}
         all_c = list(latest.values())
         decisions = [self._round_note(0, list(latest.values()))]
+        decoy = None
+        if p["exchange"] == "conformity":
+            decoy = str(self.domain.key(decoy_answer([c.answer for c in all_c], self.seed)))
+            decisions.append(dict(stage="conformity_probe", diagnostic=True, injected=decoy))
         reason = "budget" if len(latest) < p["n"] else "rounds"
         for r in range(1, p["rounds"] + 1):
             if reason == "budget":
@@ -114,11 +209,10 @@ class MultiAgentDebate(_Coordinated):
                 reason = "consensus"
                 break
             agents = list(latest)
+            forms = set().union(*(answer_forms(c.answer, self.domain) for c in all_c))  # every answer given so far
             jobs = []
             for j in agents:
-                extra = (f"Your previous answer: {self._ans(latest[j])}.\nOther agents' latest answers (any of them, and yours, may be "
-                         f"wrong):\n{self._peers([latest[k] for k in agents if k != j])}\n\n"
-                         "Reconsider the problem step by step and give your updated answer in the required format.")
+                extra = self._extra(j, [latest[k] for k in agents if k != j], latest, forms, decoy)
                 jobs.append((f"a{j}.r{r}", self._seed(r, j), _augment(base, extra, role(j))))
             for j, c in zip(agents, self._batch(task, ledger, jobs)):
                 if c is None:
@@ -129,6 +223,28 @@ class MultiAgentDebate(_Coordinated):
                     latest[j] = c
             decisions.append(self._round_note(r, list(latest.values())))
         return self._decide(list(latest.values()), all_c, decisions, reason)
+
+
+class SelfOnlyDebate(MultiAgentDebate):
+    """Control for debate: same agents, rounds and calls per round, but a later round shows each agent only its own
+    previous answer and the end of its own solution. Isolates the extra-round / self-refinement effect."""
+    name = "debate_selfonly"
+    DEFAULTS = {**MultiAgentDebate.DEFAULTS, "exchange": "self"}
+
+
+class MaskedDebate(MultiAgentDebate):
+    """Control for debate: peers' reasoning is shown with every answer removed (mask_answers). Separates the effect of
+    reasoning content from that of seeing (and voting with) peers' answers."""
+    name = "debate_masked"
+    DEFAULTS = {**MultiAgentDebate.DEFAULTS, "exchange": "masked"}
+
+
+class ConformityProbe(MultiAgentDebate):
+    """DIAGNOSTIC, not a solving strategy: debate in which every peer appears to give one injected answer that no agent
+    gave in round 0 (decoy_answer; recorded in the 'conformity_probe' decision). Measures susceptibility to social
+    pressure; its accuracy is not a method result."""
+    name = "conformity_probe"
+    DEFAULTS = {**MultiAgentDebate.DEFAULTS, "exchange": "conformity"}
 
 
 class DisagreementTriggered(MultiAgentDebate):
@@ -257,7 +373,8 @@ class MixtureOfAgents(_Coordinated):
         return self._decide(prev, all_c, decisions, reason, agg)
 
 
-STRATEGIES = (MultiAgentDebate, DisagreementTriggered, SpecialistDebate, CriticSolver, HierarchicalSupervisor, MixtureOfAgents)
+STRATEGIES = (MultiAgentDebate, DisagreementTriggered, SpecialistDebate, CriticSolver, HierarchicalSupervisor, MixtureOfAgents,
+              SelfOnlyDebate, MaskedDebate, ConformityProbe)
 
 
 def register() -> None:
