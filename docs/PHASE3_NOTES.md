@@ -12,3 +12,9 @@ Entries are appended after the freeze tag `phase3-freeze-v1`. None of them chang
 - So the exposure is "previously scored, not tuned on". It does not bias the policies being evaluated, and Set A, the confirmatory set, is unaffected.
 
 **Action.** No frozen element changes. When Set B results exist, the report will add one **exploratory, post-hoc** sensitivity analysis: every Set B metric recomputed with the 96 Studio boards excluded (n = 1,264). It will be labelled as such and reported next to the frozen Set B numbers, whatever it shows. The Set B label becomes "unused by NCM Lab; 96 boards previously scored by NCM Studio".
+
+## N-2 (2026-12-17): frozen analysis script crashed in the Q5 diagnostic
+
+**Finding.** `phase3/analyze.py` (frozen) pairs Set O (ids `O<vendor index>`) with Set C (ids `C<vendor index>`) by exact id. The sets never match, so the script stops at `assert set(ia) == set(ib)` before writing any output. The defect was found when the analysis was first run, after all scoring had finished.
+
+**Action.** The frozen file is not modified. `phase3/analyze_n2.py` imports it and replaces only the pairing function, and only for calls whose id sets differ. Those calls pair by vendor index. All other calls (C2, C4, descriptive and hardware comparisons) run the frozen function unchanged, in the same order and with the same random generator. No criterion, threshold or arm changes; only the Q5 diagnostic is affected. Results: `docs/PHASE3_REPORT.md`.
