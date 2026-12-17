@@ -6,14 +6,27 @@ Verification (ground-truth-free; uses only the document, which is public): every
 structured answer attaches to an id must be a normalized substring (>= 3 words) of that sentence; and the answer must
 be supported by the cited sentences: every number in it occurs in a cited sentence, or (aggregation) it equals a sum
 taking one number from each cited sentence; a non-numeric answer must be a normalized substring of the cited text.
-An explicit abstention ('NOT IN DOCUMENT') is accepted as verified, since absence cannot be checked by string match;
-this lets abstentions win APCR votes, so wrong abstentions are possible.
+
+Abstentions: absence cannot be checked by string match, so by default an explicit abstention ('NOT IN DOCUMENT')
+verifies as None ("not checkable"), not True: it never counts as verified support, and an APCR controller cannot
+settle on two agreeing (possibly wrong) abstentions. Strategies may still return one: Direct, refine and sampling do
+not verify, and APCR with abstain != 'strict' falls back to a plain plurality when nothing verified. Trade-off for
+unanswerable questions: under APCR strict + verify they end in a strategy-level abstention (answer None, scored
+wrong, since scoring needs the explicit text), or worse in a verified wrong answer when a worker cites a near-duplicate
+sentence that contains the number it gives. DocumentDomain(abstention_verified=True) restores the old behaviour
+(abstentions verified: unanswerable questions can be won, at the price of settling on wrong abstentions).
 
 Scoring (gold): normalized exact match. Numeric golds compare the set of numbers in the answer to {gold}; contradiction
 golds 'CONFLICT: a vs b' need the word 'conflict' and exactly {a, b}; unanswerable golds need an explicit abstention
 (a parse failure or a strategy-level abstention, answer None, is scored wrong). score() also records evidence
-recall/precision and whether the answer used the superseded value, by writing a 'score' entry into the answer dict
-(the runner logs the answer after scoring, so the entry lands in raw.jsonl).
+recall/precision and whether the answer used the superseded value as task.gold['score'] (a new gold dict is bound,
+the old one is not mutated). The answer is left untouched: strategies return the same dict object that sits in their
+candidate list, so writing into it would make one candidate look gold-scored. The runner logs task.gold after
+scoring, so the entry lands in raw.jsonl as row['gold']['score'].
+
+Context: load_tasks builds it per question (src 'context': full | bm25 | twohop | auto | auto-twohop, see
+retrieval.build_context). Strategies can retrieve more with DocumentDomain.retrieve(task, query, budget, follow_up=...),
+e.g. with a model-written follow-up query (iterative retrieval); the default is model-free.
 """
 import itertools
 import json
@@ -22,7 +35,7 @@ from fractions import Fraction
 
 from ...domain import Candidate, Domain, PublicTask, Task
 from .generator import ABSTAIN, generate
-from .retrieval import build_context, context_tokens, estimate_tokens
+from .retrieval import Sent, build_context, context_tokens, estimate_tokens, iterative_context
 
 SYSTEM = "You answer questions about long documents using only the document text, and you cite the sentences you used."
 FORMAT = ("Each document line starts with a sentence id in square brackets. Answer as briefly as possible (a number, a name, or the "
@@ -87,6 +100,16 @@ def _matches(text, gold: str) -> bool:
 class DocumentDomain(Domain):
     name = "documents"
 
+    def __init__(self, abstention_verified: bool = False):
+        self.abstention_verified = abstention_verified
+
+    def retrieve(self, task, query: str, budget: int, follow_up=None, hops: int = 2, k: int | None = None) -> str:
+        """Iterative-retrieval hook for strategies: a context for `query` from the public sentence table.
+        follow_up(question, texts) -> next query (str or list); None uses the model-free salient-term follow-up."""
+        sents = [Sent(i, i.rsplit(".", 1)[0], "", t, i.split(".")[0] if i.startswith("D") else "")
+                 for i, t in task.public_data["sentences"].items()]
+        return iterative_context(sents, query, budget, k, follow_up, hops)
+
     def solve_messages(self, task, structured):
         user = f"{task.prompt}\n\n{FORMAT}" + (f"\n{STRUCT}" if structured else "")
         return [dict(role="system", content=SYSTEM), dict(role="user", content=user)]
@@ -142,7 +165,9 @@ class DocumentDomain(Domain):
         if a is None:
             return None, "no answer"
         if a["text"] == ABSTAIN:
-            return True, "explicit abstention (absence is not string-checkable)"
+            if self.abstention_verified:
+                return True, "explicit abstention (accepted by configuration; absence is not string-checkable)"
+            return None, "explicit abstention: absence is not string-checkable, so it is not verified"
         sents = task.public_data.get("sentences", {})
         if not a["evidence"]:
             return False, "no evidence cited"
@@ -167,14 +192,13 @@ class DocumentDomain(Domain):
 
     def score(self, task: Task, answer):
         d = self.score_detail(task, answer)
-        if isinstance(answer, dict):
-            answer["score"] = d
+        task.gold = {**task.gold, "score": d}  # rebind, never mutate: the answer dict is shared with the candidate list
         return d["correct"]
 
 
 def load_tasks(src: dict) -> list[Task]:
-    """src: {"source": "documents", "seed", "documents": [{"words", "n_docs", "count"}], "per_type", "context": auto|full|bm25,
-    "token_budget", "top_k"}. Context is built per question (BM25 uses the question as the query)."""
+    """src: {"source": "documents", "seed", "documents": [{"words", "n_docs", "count"}], "per_type",
+    "context": auto|auto-twohop|full|bm25|twohop, "token_budget", "top_k"}. Context is built per question (BM25 uses the question as the query)."""
     tasks = []
     for doc in generate(src["seed"], src["documents"], src.get("per_type", 1)):
         sents = doc["sentences"]

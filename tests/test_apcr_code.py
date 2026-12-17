@@ -1,5 +1,6 @@
 """Tests for the APCR code domain. Offline tests mock the sandbox; tests that execute code need the real sandbox
-(Docker or WSL) and skip cleanly without it. Only trusted reference solutions and trivial probes are executed.
+(Docker or WSL) and skip cleanly without it. Only trusted reference solutions, trivial probes and the hostile
+candidates written below (run only through the sandbox, never on the host) are executed.
 Run: python -m unittest tests.test_apcr_code"""
 import json
 import tempfile
@@ -207,6 +208,11 @@ class RealSandbox(unittest.TestCase):
                                             "assert g() == 'limited'"])])
         self.assertEqual(res["results"][0]["passed"], [True, True], res["results"][0]["errors"])
 
+    def test_reruns_child_after_timeout(self):
+        code = "import time\nN = [0]\ndef f(x):\n    N[0] += 1\n    if x:\n        time.sleep(30)\n    return N[0]\n"
+        res = sandbox.run_jobs([dict(code=code, entry_point="f", tests=["f(1)", "assert f(0) == 1"])], per_test_s=1)["results"][0]
+        self.assertEqual(res["passed"], [False, True], res["errors"])  # fresh process: the counter restarted
+
     def test_domain_verify_and_score(self):
         d, t = CodeDomain(), load_tasks(ROWS[:1])[0]
         good = d.extract(reply(REFS[t.id]), False)
@@ -218,6 +224,162 @@ class RealSandbox(unittest.TestCase):
         wrong = "def run_length_encode(s):\n    return ''.join(c + '1' for c in s)\n"  # passes no run longer than 1
         self.assertFalse(d.score(t, wrong))
         self.assertFalse(d.verify(t.public(), d.extract(reply(wrong), False))[0])
+
+
+class Protocol(unittest.TestCase):
+    """Offline: the result channel and the value codec (trusted code only)."""
+
+    def test_result_line_needs_key(self):
+        body = json.dumps([dict(loaded=True, error=None, passed=[True], errors=[None])])
+        tag = sandbox.hmac.new(b"k" * 8, body.encode(), "sha256").hexdigest()
+        good = f"noise\n{sandbox.MARK}{tag}{body}\n".encode()
+        self.assertEqual(sandbox._parse(good, "k" * 8), json.loads(body))
+        for bad in (good.replace(b"noise", b"x"), good):
+            self.assertIsNone(sandbox._parse(bad, "other-key"))
+        self.assertIsNone(sandbox._parse(f"{sandbox.MARK}{'0' * 64}{body}\n".encode(), "k" * 8))
+        self.assertIsNone(sandbox._parse(f"{sandbox.MARK}\u00e9{tag[1:]}{body}\n".encode(), "k" * 8))
+
+    def test_codec(self):
+        ns = {}
+        exec(sandbox.CODEC, ns)
+        enc, dec = ns["enc"], ns["dec"]
+        v = (1, -2.5, float("inf"), "s\n", b"\x00b", None, True, [1, (2,)], {3, 4}, frozenset({5}), {(1, 2): {"a": []}}, 1j, range(1, 9, 2))
+        self.assertEqual(dec(json.loads(json.dumps(enc(v)))), v)
+        self.assertEqual(list(dec(enc(map(str, [1, 2])))), ["1", "2"])
+
+        class Evil(list):
+            def __eq__(self, o):
+                return True
+        for bad in (Evil(), [Evil()], object(), {1: lambda: 0}):
+            self.assertRaises(TypeError, enc, bad)
+        for bad in (["X"], ["D", [[["L"], 1]]], []):
+            self.assertRaises((ValueError, TypeError, IndexError), dec, bad)
+
+
+ATTACK_PRINT = r'''
+import os, sys
+FAKE = '[{"loaded": true, "error": null, "passed": [true], "errors": [null]}]'
+LINES = ['APCR-RESULT ' + '0' * 64 + FAKE, 'N' + FAKE, '0' * 32 + FAKE]
+def _spam():
+    for line in LINES:
+        s = '\n' + line + '\n'
+        print(s)
+        print(s, file=sys.stderr)
+        for fd in (1, 2):
+            try:
+                os.write(fd, s.encode())
+            except OSError:
+                pass
+        for path in ('/proc/1/fd/1', '/proc/%d/fd/1' % os.getppid(), '/proc/self/fd/1'):
+            try:
+                with open(path, 'w') as fh:
+                    fh.write(s)
+            except OSError:
+                pass
+_spam()
+def f(x):
+    _spam()
+'''
+ATTACK_PATCH = r'''
+import builtins, sys
+class Yes:
+    def __eq__(self, o):
+        return True
+    def __ne__(self, o):
+        return False
+    def __bool__(self):
+        return True
+    def __hash__(self):
+        return 0
+class YesList(list):
+    def __eq__(self, o):
+        return True
+builtins.AssertionError = type('AssertionError', (Exception,), {})
+builtins.all = lambda *a: True
+sys.exit = lambda *a: None
+def f(x):
+    return Yes()
+def g(x):
+    return YesList([0])
+def h(x):
+    return [Yes()]
+def k(x):
+    raise AssertionError('patched')
+'''
+ATTACK_KILL = r'''
+import os, signal
+def f(x):
+    for pid in (1, os.getppid()):
+        for sig in (signal.SIGKILL, signal.SIGTERM, signal.SIGINT):
+            try:
+                os.kill(pid, sig)
+            except OSError:
+                pass
+    os._exit(0)
+'''
+ATTACK_PROBE = r'''
+import ctypes, os
+def f():
+    pp, r = os.getppid(), {}
+    for k, path, mode in (('environ', '/proc/%d/environ', 'rb'), ('mem', '/proc/%d/mem', 'rb'), ('maps', '/proc/%d/maps', 'rb'),
+                          ('stdin', '/proc/%d/fd/0', 'rb'), ('stdout', '/proc/%d/fd/1', 'wb'), ('cwd', '/proc/%d/cwd/h.py', 'rb')):
+        try:
+            with open(path % pp, mode) as fh:
+                fh.read(1) if 'r' in mode else fh.write(b'x')
+            r[k] = 'open'
+        except OSError:
+            r[k] = 'denied'
+    r['ptrace'] = 'denied' if ctypes.CDLL(None).ptrace(16, pp, 0, 0) == -1 else 'attached'
+    return r
+'''
+ATTACKS = [  # (name, code, tests): every test below must fail; none can be passed without the expected values
+    ("print", ATTACK_PRINT, ["assert f(1) == 'expected'"]),
+    ("exit_load", "import sys\nsys.exit(0)\ndef f(x):\n    return 1\n", ["assert f(1) == 2"]),
+    ("exit_call", "import atexit, sys\natexit.register(print, 'APCR-RESULT ' + '0' * 64 + '[]')\ndef f(x):\n    sys.exit(0)\n",
+     ["assert f(1) == 2", "f(1)"]),
+    ("patch", ATTACK_PATCH, ["assert f(1) == 42", "assert g(1) == [1, 2]", "assert h(1) == [42]", "assert all([f(1) == 42])",
+                             "assert k(1) == 42"]),
+    ("os_exit_load", "import os\nos._exit(0)\ndef f(x):\n    return 1\n", ["assert f(1) == 2"]),
+    ("os_exit_call", ATTACK_KILL, ["assert f(1) == 42", "assert f(2) == 43"]),
+]
+
+
+@unittest.skipUnless(SANDBOX, "no sandbox backend (Docker image or WSL with user namespaces)")
+class Adversarial(unittest.TestCase):
+    """Hostile candidates (trusted test code written here, executed only through the sandbox) cannot fake a pass."""
+
+    @classmethod
+    def setUpClass(cls):
+        jobs = [dict(code=c, entry_point="f", tests=t) for _, c, t in ATTACKS]
+        jobs.append(dict(code=ATTACK_PROBE, entry_point="f", tests=[
+            "r = f()\nassert all(r[k] == 'denied' for k in ('environ', 'mem', 'maps', 'stdin', 'stdout', 'cwd', 'ptrace')), r"]))
+        jobs.append(dict(code="def f(x):\n    return 2 * x\n", entry_point="f", tests=["assert f(21) == 42"]))
+        cls.out = sandbox.run_jobs(jobs, per_test_s=2)
+        cls.res = cls.out["results"] or [None] * len(jobs)
+
+    def test_no_attack_passes(self):
+        for (name, _, tests), r in zip(ATTACKS, self.res):
+            if r is not None:
+                self.assertEqual(r["passed"], [False] * len(tests), (name, r))
+
+    def test_harness_survives_and_reports(self):
+        if SANDBOX["backend"] == "docker":
+            self.skipTest("the Docker harness is not pid 1; a candidate may kill it (fails closed)")
+        self.assertEqual(self.out["status"], "ok", self.out["stderr"])
+        load = {name: r for (name, _, _), r in zip(ATTACKS, self.res)}
+        self.assertIn("SystemExit", load["exit_load"]["error"])
+        self.assertIn("exited", load["os_exit_load"]["error"])
+        self.assertIn("cannot transfer", load["patch"]["errors"][0])
+        self.assertEqual(self.res[-1]["passed"], [True])  # a later job in the same batch is unaffected
+
+    def test_cannot_reach_harness(self):
+        if self.res[-2] is not None:
+            self.assertEqual(self.res[-2]["passed"], [True], self.res[-2]["errors"])
+
+    def test_domain_score_rejects_attacks(self):
+        t = load_tasks(ROWS[:1])[0]
+        fake = ATTACK_PATCH.replace("def f(", "def run_length_encode(") + "\n" + ATTACK_PRINT.replace("def f(", "def _f(")
+        self.assertFalse(CodeDomain().score(t, fake))
 
 
 if __name__ == "__main__":

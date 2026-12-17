@@ -10,10 +10,11 @@ from apcr import run as runner
 from apcr.domain import Task
 from apcr.domains.documents import ABSTAIN, DocumentDomain, load_tasks, numbers, supported
 from apcr.domains.documents.generator import generate, generate_document
-from apcr.domains.documents.retrieval import (BM25, build_context, chunks, context_tokens, estimate_tokens, render, segment,
-                                              topk_context)
+from apcr.domains.documents.measure import measure
+from apcr.domains.documents.retrieval import (BM25, build_context, chunks, context_tokens, estimate_tokens, iterative_context, render,
+                                              salient_terms, segment, topk_context)
 from apcr.models import ScriptedModel
-from apcr.strategies import APCR, Direct
+from apcr.strategies import APCR, Direct, IndependentSampling
 
 TYPES = {"single_hop", "multi_hop", "temporal", "contradiction", "aggregation", "unanswerable"}
 CONFIG = Path(__file__).resolve().parents[1] / "configs" / "apcr" / "documents-pilot-qwen8b.json"
@@ -123,6 +124,62 @@ class Retrieval(unittest.TestCase):
         short = generate_document(7, 1500)["sentences"]
         self.assertEqual(build_context(short, "x", 10_000)[1], "full")
 
+    def test_topk_matches_reference_fill(self):  # the incremental budget count equals the old re-render-every-step loop
+        for q in self.doc["questions"]:
+            for budget in (200, 1500):
+                idx, chosen = BM25([s.text for s in self.sents]), []
+                for i in idx.top(q["question"], len(self.sents)):
+                    if context_tokens([self.sents[j] for j in sorted(chosen + [i])]) > budget:
+                        break
+                    chosen = sorted(chosen + [i])
+                self.assertEqual(topk_context(self.sents, q["question"], budget), render([self.sents[j] for j in chosen]))
+
+    def test_salient_terms(self):
+        terms = salient_terms(["Requests for vans must be approved by the head of the Kavel division in March 2021.",
+                               "Kavel Dortas was appointed."], "Who approves requests for vans?")
+        self.assertEqual(terms, ["Kavel", "March", "2021", "Dortas"])  # sentence-initial words and query words skipped
+
+    def test_twohop_recovers_multi_hop_bridge(self):
+        for seed in range(4):
+            d = generate_document(seed, 8000, n_docs=1 + seed % 2)
+            sents = d["sentences"]
+            q = next(q for q in d["questions"] if q["type"] == "multi_hop")
+            fact, rule = q["evidence"]
+            for k in (None, 3):
+                bm = topk_context(sents, q["question"], 1500, k)
+                self.assertIn(f"[{rule}]", bm)
+                self.assertNotIn(f"[{fact}]", bm)  # the defect: the bridging fact shares no words with the question
+                two = iterative_context(sents, q["question"], 1500, k)
+                self.assertIn(f"[{fact}]", two, (seed, k))
+                self.assertIn(f"[{rule}]", two)
+                self.assertLessEqual(estimate_tokens(two), 1500)
+            self.assertEqual(build_context(sents, q["question"], 1500, "auto-twohop"), (iterative_context(sents, q["question"], 1500), "twohop"))
+            self.assertEqual(build_context(sents, q["question"], 10**6, "auto-twohop")[1], "full")
+            with self.assertRaises(ValueError):
+                build_context(sents, q["question"], 1500, "nope")
+
+    def test_iterative_hook(self):
+        q = next(q for q in self.doc["questions"] if q["type"] == "multi_hop")
+        fact = q["evidence"][0]
+        division = next(s.text for s in self.sents if s.id == fact).split("head of the ")[1].split(" division")[0]
+        calls = []
+
+        def model_follow_up(question, texts):  # stands in for a model writing the next query
+            calls.append(texts)
+            return f"appointed head {division}"
+        self.assertIn(f"[{fact}]", iterative_context(self.sents, q["question"], 1500, follow_up=model_follow_up))
+        self.assertEqual(len(calls), 1)
+        hop1 = iterative_context(self.sents, q["question"], 1500, follow_up=lambda *a: None)
+        self.assertEqual(hop1, topk_context(self.sents, q["question"], 1500))  # no follow-up: plain top-k
+        self.assertEqual(iterative_context(self.sents, q["question"], 1500, hops=1), hop1)
+
+    def test_recall_measurement_offline(self):
+        r = measure(seeds=(9101,), budgets=(1500,))["budgets"]["1500"]["methods"]
+        self.assertEqual(r["bm25"]["multi_hop"]["complete"], 0.0)
+        self.assertEqual(r["twohop"]["multi_hop"]["complete"], 1.0)
+        self.assertNotIn("unanswerable", r["bm25"])
+        self.assertNotIn("full", r)  # no pilot document fits 1500 tokens
+
     def test_chunks_cover_in_order_within_budget(self):
         cs = chunks(self.sents, 1500)
         self.assertGreater(len(cs), 5)
@@ -162,7 +219,11 @@ class DomainTests(unittest.TestCase):
     def test_verify_accepts_gold_and_rejects_fabrication(self):
         for t in self.tasks:
             ok, why = self.d.verify(t.public(), self.d.extract(self.gold_reply(t), True))
-            self.assertTrue(ok, (t.gold, why))
+            if t.gold["type"] == "unanswerable":  # a correct abstention is still not checkable
+                self.assertIsNone(ok, why)
+                self.assertTrue(DocumentDomain(abstention_verified=True).verify(t.public(), self.d.extract(self.gold_reply(t), True))[0])
+            else:
+                self.assertTrue(ok, (t.gold, why))
         t = self.by["single_hop"].public()
         gid, ans = self.by["single_hop"].gold["evidence"][0], self.by["single_hop"].gold["answer"]
         bad = [reply(ans, ["S999.1"]),                                        # id does not exist
@@ -181,15 +242,22 @@ class DomainTests(unittest.TestCase):
     def test_score_and_detail(self):
         t = self.by["temporal"]
         a = self.d.extract(self.gold_reply(t), True).answer
+        before, gold_before = dict(a), t.gold
         self.assertTrue(self.d.score(t, a))
-        self.assertEqual((a["score"]["evidence_recall"], a["score"]["evidence_precision"], a["score"]["used_superseded"]), (1.0, 1.0, False))
+        self.assertEqual(a, before)  # the answer (shared with the candidate list) is not mutated
+        self.assertNotIn("score", gold_before)  # nor is the original gold dict; a new one is bound
+        s = t.gold["score"]
+        self.assertEqual((s["evidence_recall"], s["evidence_precision"], s["used_superseded"]), (1.0, 1.0, False))
         old = self.d.extract(reply(t.gold["superseded"] + " credits", t.gold["evidence"]), False).answer
         self.assertFalse(self.d.score(t, old))
-        self.assertTrue(old["score"]["used_superseded"])
+        self.assertTrue(t.gold["score"]["used_superseded"])
+        self.assertEqual(self.d.score_detail(t, a)["correct"], True)  # a stale 'score' entry does not affect scoring
         mh = self.by["multi_hop"]
         half = self.d.extract(reply(mh.gold["answer"].upper(), mh.gold["evidence"][:1] + ["S1.1"]), False).answer
         self.assertTrue(self.d.score(mh, half))  # normalized name match
-        self.assertEqual(half["score"]["evidence_recall"], 0.5)
+        self.assertEqual(mh.gold["score"]["evidence_recall"], 0.5)
+        self.assertFalse(self.d.score(mh, None))
+        self.assertEqual(mh.gold["score"]["evidence_recall"], 0.0)  # recorded for strategy-level abstentions too
 
     def test_unanswerable_needs_explicit_abstention(self):
         u = self.by["unanswerable"]
@@ -218,6 +286,41 @@ class DomainTests(unittest.TestCase):
         o = Direct(ScriptedModel(lambda *a: wrong), self.d).run(t.public())
         self.assertFalse(self.d.score(t, o.answer))
 
+    def test_apcr_does_not_settle_on_wrong_abstention(self):
+        t = self.by["single_hop"]
+        gold = self.gold_reply(t)
+        m = ScriptedModel(lambda msgs, temp, seed: gold if seed % 1000 in (3, 5) else reply(ABSTAIN))
+        o = APCR(m, self.d, initial=2, step=2, max_workers=8).run(t.public())
+        self.assertTrue(self.d.score(t, o.answer), o.decisions)  # the two round-0 abstentions did not end the search
+        self.assertEqual(o.decisions[0]["support"], 0)
+        old = DocumentDomain(abstention_verified=True)
+        o = APCR(m, old, initial=2, step=2, max_workers=8).run(t.public())
+        self.assertEqual((o.answer["text"], o.stop_reason, o.cost["calls"]), (ABSTAIN, "agreement", 2))  # the old failure mode
+
+    def test_strategies_may_still_abstain(self):
+        u = self.by["unanswerable"]
+        m = ScriptedModel(lambda *a: reply(ABSTAIN))
+        for strat in (Direct(m, self.d), IndependentSampling(m, self.d, n=3), APCR(m, self.d, max_workers=4, abstain="fallback")):
+            o = strat.run(u.public())
+            self.assertEqual(o.answer, dict(text=ABSTAIN, evidence=[]), strat.name)
+            self.assertTrue(self.d.score(u, o.answer))
+        o = APCR(m, self.d, max_workers=4).run(u.public())  # strict: nothing verified -> strategy-level abstention
+        self.assertTrue(o.abstained)
+        self.assertIsNone(o.answer)
+        self.assertFalse(self.d.score(u, o.answer))  # the documented trade-off
+        self.assertTrue(all(c["verified"] is None for c in o.candidates))
+
+    def test_retrieve_hook_on_public_task(self):
+        t = self.by["multi_hop"]
+        fact, rule = t.gold["evidence"]
+        ctx = self.d.retrieve(t.public(), t.prompt.rsplit("Question: ", 1)[1], 400)
+        self.assertIn(f"[{fact}]", ctx)
+        self.assertIn(f"[{rule}]", ctx)
+        self.assertLessEqual(estimate_tokens(ctx), 400)
+        seen = []
+        self.d.retrieve(t.public(), "anything", 400, follow_up=lambda q, texts: seen.append(q) or "")
+        self.assertEqual(seen, ["anything"])
+
 
 class RunnerTests(unittest.TestCase):
     def test_config_fits_context_and_runs_end_to_end(self):
@@ -230,7 +333,10 @@ class RunnerTests(unittest.TestCase):
             user = d.solve_messages(t.public(), True)
             est = sum(estimate_tokens(m["content"]) for m in user) + 400  # 400: exchange digest / chat template headroom
             self.assertLessEqual(est + max_out, cfg["model"]["num_ctx"], t.id)
-        self.assertEqual({t.meta["context"] for t in tasks if t.meta["words"] > 6000}, {"bm25"})
+        self.assertEqual({t.meta["context"] for t in tasks if t.meta["words"] > 6000}, {"twohop"})
+        for t in tasks:
+            if t.meta["context"] == "twohop":  # retrieval mode now keeps both multi-hop evidence sentences
+                self.assertTrue(all(f"[{i}]" in t.prompt for i in t.gold["evidence"]), t.id)
         self.assertEqual({t.meta["context"] for t in tasks if t.meta["words"] < 3000}, {"full"})
 
         def oracle(msgs, temp, seed):  # match the whole prompt: question wording recurs across documents
@@ -240,11 +346,17 @@ class RunnerTests(unittest.TestCase):
         small = {**cfg, "arms": cfg["arms"][:4]}
         with tempfile.TemporaryDirectory() as out:
             r = runner.execute(small, model=ScriptedModel(oracle), out=out, limit=8)
-            # retrieval may drop multi-hop facts from the prompt, but the oracle cites ids from the full document
-            self.assertTrue(all(s["correct"] == 8 for s in r.values()), r)
-            row = json.loads((Path(out) / "apcr" / "raw.jsonl").read_text().splitlines()[0])
-            self.assertIn("evidence_recall", row["answer"]["score"])
-            self.assertIn("type", row["gold"])
+            # the oracle cites gold ids; APCR (strict) cannot verify the unanswerable abstentions, so it abstains there
+            n_un = sum(t.gold["type"] == "unanswerable" for t in tasks[:8])
+            self.assertEqual({k: s["correct"] for k, s in r.items()}, dict(direct=8, refine2=8, sc5=8, apcr=8 - n_un), r)
+            for arm in small["arms"]:
+                rows = [json.loads(l) for l in (Path(out) / arm["label"] / "raw.jsonl").read_text().splitlines()]
+                for row in rows:
+                    self.assertIn("type", row["gold"])
+                    self.assertEqual(row["gold"]["score"]["correct"], row["correct"])  # this arm's score, not a stale one
+                    self.assertIn("evidence_recall", row["gold"]["score"])
+                    self.assertNotIn("score", row["answer"] or {})
+                    self.assertFalse(any("score" in (c["answer"] or {}) for c in row["candidates"]))
 
 
 if __name__ == "__main__":

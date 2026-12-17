@@ -3,7 +3,7 @@
   "purpose": "EXPLORATORY pilot: find implementation defects in the long-document domain, measure cost per arm, calibrate budgets. Not confirmatory; no claim may rest on it.",
   "model": {"backend": "ollama", "name": "qwen-local", "think": false, "num_ctx": 8192},
   "domain": "documents",
-  "tasks": {"source": "documents", "seed": 9101, "per_type": 1, "context": "auto", "token_budget": 5500,
+  "tasks": {"source": "documents", "seed": 9101, "per_type": 1, "context": "auto-twohop", "token_budget": 5500,
             "documents": [{"words": 2000, "n_docs": 1, "count": 2}, {"words": 2000, "n_docs": 3, "count": 2}, {"words": 8000, "n_docs": 1, "count": 2}]},
   "seed_base": 1000,
   "arms": [
