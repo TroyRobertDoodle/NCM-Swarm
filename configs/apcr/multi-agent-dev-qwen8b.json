@@ -1,0 +1,18 @@
+{
+ "name": "multi-agent-dev-qwen8b",
+ "purpose": "EXPLORATORY development run: does debate gain from collaboration, or from independent sampling plus extra calls? Debate (3 agents, 2 rounds) against three controls with the same calls per round: self-only rounds (no peers), answer-masked exchange (peers' reasoning without answers) and a conformity probe (DIAGNOSTIC, not a solving strategy: peers' answers replaced by one injected answer). Baselines direct, refine3 and sc8 give the strongest-baseline frontier. Analyse with python -m apcr.collab_analysis. Not confirmatory.",
+ "model": {"backend": "ollama", "name": "qwen-local", "think": false, "num_ctx": 4096},
+ "domain": "math",
+ "domain_options": {"verifier": "provenance"},
+ "tasks": {"source": "jsonl", "path": "~/research-data/apcr-math/sets/dev_all.jsonl"},
+ "seed_base": 5000,
+ "arms": [
+  {"label": "direct", "strategy": "direct", "gen": {"temperature": 0.0, "max_tokens": 2048}},
+  {"label": "refine3", "strategy": "sequential_refine", "rounds": 3, "gen": {"temperature": 0.0, "max_tokens": 2048}},
+  {"label": "sc8", "strategy": "independent_sampling", "n": 8, "gen": {"temperature": 0.7, "max_tokens": 2048}},
+  {"label": "debate", "strategy": "debate", "n": 3, "rounds": 2, "gen": {"temperature": 0.7, "max_tokens": 2048}},
+  {"label": "debate-selfonly", "strategy": "debate_selfonly", "n": 3, "rounds": 2, "gen": {"temperature": 0.7, "max_tokens": 2048}},
+  {"label": "debate-masked", "strategy": "debate_masked", "n": 3, "rounds": 2, "gen": {"temperature": 0.7, "max_tokens": 2048}},
+  {"label": "conformity-probe", "strategy": "conformity_probe", "n": 3, "rounds": 2, "gen": {"temperature": 0.7, "max_tokens": 2048}}
+ ]
+}
