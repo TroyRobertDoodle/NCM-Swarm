@@ -2,10 +2,29 @@
 
 Answer object: dict(text=<answer string>, evidence=[sentence ids]). Voting key: the normalized answer only.
 
-Verification (ground-truth-free; uses only the document, which is public): every cited id must exist; every quote a
-structured answer attaches to an id must be a normalized substring (>= 3 words) of that sentence; and the answer must
-be supported by the cited sentences: every number in it occurs in a cited sentence, or (aggregation) it equals a sum
-taking one number from each cited sentence; a non-numeric answer must be a normalized substring of the cited text.
+Verification (ground-truth-free; reads only the public task: prompt and sentence table, never gold or meta). Two
+modes, chosen by DocumentDomain(verification=...):
+
+'provenance' (default): the candidate's JSON line must quote its evidence, and it is verified only if
+  1. every evidence entry has an id shown in the prompt (the provided passages) and a quote of >= 3 words that occurs
+     verbatim, after whitespace normalisation (case-sensitive), in that sentence;
+  2. the quotes contain the answer: a non-numeric answer is a normalized substring of one quote; every number of a
+     numeric answer occurs in some quote, or a single-number answer equals a sum taking one number from each quote
+     (aggregation);
+  3. the quotes are anchored to the question: at least one quote comes from an anchored sentence, i.e. one that
+     contains every question term (retrieval.tokenize) that the question's top BM25 sentence contains; every other
+     quote shares a bridge term (a capitalized non-initial word or a multi-digit
+     number, retrieval.salient_terms) with an anchored quote. For a two-hop question the answer sentence shares no
+     words with the question, so it is accepted only together with a quote of the anchored hop that names the same
+     bridge entity (e.g. the division): each hop needs a supporting quote, and the bridge appears in both.
+  In this mode every prompt asks for the quoted JSON line and extract() always parses it, whatever `structured` is,
+  because Direct, refinement and sampling call the domain with structured=False.
+'legacy' (the previous behaviour): every cited id must exist; every quote a structured answer attaches to an id must
+  be a normalized substring (>= 3 words) of that sentence; and the answer must be supported by the cited sentences:
+  every number in it occurs in a cited sentence, or (aggregation) it equals a sum taking one number from each cited
+  sentence; a non-numeric answer must be a normalized substring of the cited text.
+String rules cannot tell 'deputy head' from 'head', an older value from the current one, or a near-duplicate entity
+from the asked one when both are anchored; verifier_eval.py measures the resulting false acceptances per stratum.
 
 Abstentions: absence cannot be checked by string match, so by default an explicit abstention ('NOT IN DOCUMENT')
 verifies as None ("not checkable"), not True: it never counts as verified support, and an APCR controller cannot
@@ -27,6 +46,9 @@ scoring, so the entry lands in raw.jsonl as row['gold']['score'].
 Context: load_tasks builds it per question (src 'context': full | bm25 | twohop | auto | auto-twohop, see
 retrieval.build_context). Strategies can retrieve more with DocumentDomain.retrieve(task, query, budget, follow_up=...),
 e.g. with a model-written follow-up query (iterative retrieval); the default is model-free.
+
+Strata: task.meta['stratum'] (generator.STRATUM) is logged in raw.jsonl but removed from task.public(), since it
+would tell a strategy that a question is unanswerable.
 """
 import itertools
 import json
@@ -34,8 +56,8 @@ import re
 from fractions import Fraction
 
 from ...domain import Candidate, Domain, PublicTask, Task
-from .generator import ABSTAIN, generate
-from .retrieval import Sent, build_context, context_tokens, estimate_tokens, iterative_context
+from .generator import ABSTAIN, STRATUM, generate
+from .retrieval import BM25, Sent, build_context, context_tokens, estimate_tokens, iterative_context, salient_terms, tokenize
 
 SYSTEM = "You answer questions about long documents using only the document text, and you cite the sentences you used."
 FORMAT = ("Each document line starts with a sentence id in square brackets. Answer as briefly as possible (a number, a name, or the "
@@ -44,6 +66,10 @@ FORMAT = ("Each document line starts with a sentence id in square brackets. Answ
           "'Evidence: none'.")
 STRUCT = ('Then output one line of JSON: {"answer": "<same answer>", "evidence": [{"id": "<sentence id>", "quote": "<words copied '
           'exactly from that sentence>"}]}')
+QUOTE = ('Then output one line of JSON: {"answer": "<same answer>", "evidence": [{"id": "<sentence id>", "quote": "<words copied '
+         'exactly from that sentence>"}]}. Give one entry for every sentence you used, and make the quotes contain the answer. If the '
+         'answer depends on a linking fact (for example a rule that names a division and a sentence that names its head), quote both '
+         'sentences, each including the linking name.')
 _FINAL = re.compile(r"final answer\s*[:=]\s*(.+)", re.I)
 _EVID = re.compile(r"evidence\s*[:=]\s*(.+)", re.I)
 _ID = re.compile(r"\b(?:D\d+\.)?S\d+\.\d+\b", re.I)
@@ -97,11 +123,63 @@ def _matches(text, gold: str) -> bool:
     return norm(text) == norm(gold)
 
 
+def _ws(s) -> str:
+    return " ".join(str(s).split())
+
+
+def _bridges(text: str) -> set[str]:
+    return {w.lower() for w in salient_terms([text])}
+
+
+def provenance(task: PublicTask, answer: dict, note: dict) -> tuple[bool, str]:
+    """The 'provenance' rule (module docstring). Reads task.prompt and task.public_data only."""
+    sents = task.public_data.get("sentences", {})
+    ev = note.get("evidence") if isinstance(note, dict) else None
+    if not ev:
+        return False, "no quoted evidence"
+    quotes = []
+    for e in ev:
+        if not (isinstance(e, dict) and _ws(e.get("quote", ""))):
+            return False, "evidence entry without a quote"
+        sid, q = str(e.get("id", "")).strip().strip("[]").upper(), _ws(e["quote"])
+        if sid not in sents or f"[{sid}]" not in task.prompt:
+            return False, f"{sid or '(no id)'} is not among the provided passages"
+        if len(q.split()) < 3 or q not in _ws(sents[sid]):
+            return False, f"quote not found verbatim in {sid}"
+        quotes.append((sid, q))
+    qs = [q for _, q in quotes]
+    if numbers(answer["text"]):
+        ok, why = supported(answer["text"], qs)
+        if not ok:
+            return False, "answer number not in the quotes"
+    elif not (norm(answer["text"]) and any(f" {norm(answer['text'])} " in f" {norm(q)} " for q in qs)):
+        return False, "answer text not in any quote"
+    ids, question = list(sents), task.prompt.rsplit("Question:", 1)[-1]
+    # shortcut: BM25 index rebuilt per call (~ms for 2k-word documents); cache per task id if verification gets hot
+    top = BM25([sents[i] for i in ids]).top(question, 1)
+    need = set(tokenize(question)) & set(tokenize(sents[ids[top[0]]])) if top else None
+    top = {sid for sid, _ in quotes if need and need <= set(tokenize(sents[sid]))}
+    anchored = [q for sid, q in quotes if sid in top]
+    if not anchored:
+        return False, "no quote from a sentence matching the question as fully as its best BM25 match"
+    linked = set().union(*map(_bridges, anchored))
+    loose = [sid for sid, q in quotes if sid not in top and not _bridges(q) & linked]
+    if loose:
+        return False, f"quote from {loose[0]} shares no bridge term with a question-anchored quote"
+    return True, f"{len(quotes)} verbatim quote(s), answer contained, anchored" + (" via a bridge" if len(anchored) < len(quotes) else "")
+
+
 class DocumentDomain(Domain):
     name = "documents"
+    MODES = ("provenance", "legacy")
 
-    def __init__(self, abstention_verified: bool = False):
-        self.abstention_verified = abstention_verified
+    def __init__(self, abstention_verified: bool = False, verification: str = "provenance"):
+        if verification not in self.MODES:
+            raise ValueError(f"verification must be one of {self.MODES}")
+        self.abstention_verified, self.verification = abstention_verified, verification
+
+    def _struct(self, structured: bool) -> str:
+        return f"\n{QUOTE}" if self.verification == "provenance" else f"\n{STRUCT}" if structured else ""
 
     def retrieve(self, task, query: str, budget: int, follow_up=None, hops: int = 2, k: int | None = None) -> str:
         """Iterative-retrieval hook for strategies: a context for `query` from the public sentence table.
@@ -111,23 +189,24 @@ class DocumentDomain(Domain):
         return iterative_context(sents, query, budget, k, follow_up, hops)
 
     def solve_messages(self, task, structured):
-        user = f"{task.prompt}\n\n{FORMAT}" + (f"\n{STRUCT}" if structured else "")
+        user = f"{task.prompt}\n\n{FORMAT}" + self._struct(structured)
         return [dict(role="system", content=SYSTEM), dict(role="user", content=user)]
 
     def refine_messages(self, task, previous):
         user = (f"{task.prompt}\n\nA previous answer:\n---\n{previous.text[-2000:]}\n---\nCheck it against the cited sentences and the "
-                f"rest of the document (later statements may supersede earlier ones). Correct it if needed; otherwise confirm it. {FORMAT}")
+                f"rest of the document (later statements may supersede earlier ones). Correct it if needed; otherwise confirm it. {FORMAT}"
+                + self._struct(False))
         return [dict(role="system", content=SYSTEM), dict(role="user", content=user)]
 
     def exchange_messages(self, task, digest):
         user = (f"{task.prompt}\n\nOther readers proposed these candidate answers. Any of them may be wrong, and a single dissenting "
                 f"answer may be the correct one:\n{digest}\n\nAnswer the question yourself from the document, using the candidates only "
-                f"to look for possible mistakes. {FORMAT}\n{STRUCT}")
+                f"to look for possible mistakes. {FORMAT}" + self._struct(True))
         return [dict(role="system", content=SYSTEM), dict(role="user", content=user)]
 
     def extract(self, text, structured):
         note, ans, ev = {}, None, []
-        if structured:
+        if structured or self.verification == "provenance":
             for line in reversed(text.strip().splitlines()):
                 line = line.strip().strip("`")
                 if line.startswith("{") and line.endswith("}"):
@@ -168,6 +247,8 @@ class DocumentDomain(Domain):
             if self.abstention_verified:
                 return True, "explicit abstention (accepted by configuration; absence is not string-checkable)"
             return None, "explicit abstention: absence is not string-checkable, so it is not verified"
+        if self.verification == "provenance":
+            return provenance(task, a, cand.note)
         sents = task.public_data.get("sentences", {})
         if not a["evidence"]:
             return False, "no evidence cited"
@@ -196,18 +277,34 @@ class DocumentDomain(Domain):
         return d["correct"]
 
 
+class DocTask(Task):
+    """A Task whose public view drops the stratum label (it reveals unanswerable questions)."""
+
+    def public(self) -> PublicTask:
+        p = super().public()
+        p.meta.pop("stratum", None)
+        return p
+
+
 def load_tasks(src: dict) -> list[Task]:
-    """src: {"source": "documents", "seed", "documents": [{"words", "n_docs", "count"}], "per_type",
-    "context": auto|auto-twohop|full|bm25|twohop, "token_budget", "top_k"}. Context is built per question (BM25 uses the question as the query)."""
-    tasks = []
+    """src: {"source": "documents", "seed", "documents": [{"words", "n_docs", "count", "distractors"}], "per_type",
+    "context": auto|auto-twohop|full|bm25|twohop, "token_budget", "top_k", "strata": [optional subset of STRATUM values]}.
+    Context is built per question (BM25 uses the question as the query)."""
+    tasks, keep = [], set(src.get("strata") or STRATUM.values())
+    if keep - set(STRATUM.values()):
+        raise ValueError(f"unknown strata {sorted(keep - set(STRATUM.values()))}")
     for doc in generate(src["seed"], src["documents"], src.get("per_type", 1)):
         sents = doc["sentences"]
         table = {s.id: s.text for s in sents}
         for q in doc["questions"]:
+            if STRATUM[q["type"]] not in keep:
+                continue
             ctx, mode = build_context(sents, q["question"], src.get("token_budget", 5000), src.get("context", "auto"), src.get("top_k"))
             prompt = f"{ctx}\n\nQuestion: {q['question']}"
             gold = {k: q[k] for k in ("type", "answer", "evidence", "superseded", "span_sections")}
-            meta = dict(level=f"{doc['target_words']}w-{doc['n_docs']}d", doc=doc["id"], words=doc["words"], n_docs=doc["n_docs"],
-                        context=mode, context_tokens=estimate_tokens(ctx), doc_tokens=context_tokens(sents))
-            tasks.append(Task(f"{doc['id']}-{q['id']}", prompt, gold, meta, dict(sentences=table)))
+            dx = f"-{doc['distractors']}x" if doc["distractors"] != 1 else ""
+            meta = dict(level=f"{doc['target_words']}w-{doc['n_docs']}d{dx}", doc=doc["id"], words=doc["words"], n_docs=doc["n_docs"],
+                        distractors=doc["distractors"], stratum=STRATUM[q["type"]], context=mode, context_tokens=estimate_tokens(ctx),
+                        doc_tokens=context_tokens(sents))
+            tasks.append(DocTask(f"{doc['id']}-{q['id']}", prompt, gold, meta, dict(sentences=table)))
     return tasks
