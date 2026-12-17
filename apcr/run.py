@@ -24,16 +24,18 @@ from .strategies import build
 from .multi_agent import register as _register_multi_agent; _register_multi_agent()  # adds multi-agent arms to REGISTRY
 
 
-def load_domain(name: str):
+def load_domain(name: str, options: dict | None = None):
+    """`options` (config key "domain_options") are passed to the domain, e.g. {"abstention_verified": true} for documents."""
+    options = options or {}
     if name == "math":
         from .domains.math import MathDomain
-        return MathDomain()
+        return MathDomain(**options)
     if name == "documents":
         from .domains.documents import DocumentDomain
-        return DocumentDomain()
+        return DocumentDomain(**options)
     if name == "code":
         from .domains.code import CodeDomain
-        return CodeDomain()
+        return CodeDomain(**options)
     raise ValueError(f"unknown domain {name}")
 
 
@@ -108,7 +110,7 @@ def main(argv=None):
 def execute(cfg: dict, model: Model | None = None, out=None, limit: int | None = None) -> dict:
     cfg_hash = hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest()
     model = model or from_config(cfg["model"])
-    domain = load_domain(cfg["domain"])
+    domain = load_domain(cfg["domain"], cfg.get("domain_options"))
     tasks = load_tasks(cfg["tasks"])
     if limit:
         tasks = tasks[:limit]
