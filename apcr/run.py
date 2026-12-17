@@ -107,6 +107,44 @@ def main(argv=None):
     execute(json.loads(Path(a.config).read_text("utf-8")), out=a.out, limit=a.limit)
 
 
+def _resources(out: Path, stop, every: float = 15.0):
+    """Sample GPU memory/utilisation (nvidia-smi) into resources.jsonl until `stop` is set. Best effort: a machine
+    without nvidia-smi records one 'unavailable' line. shortcut: no host-process RSS (psutil is not a dependency)."""
+    import subprocess
+    import threading
+    f = out / "resources.jsonl"
+
+    def loop():
+        while True:
+            try:
+                r = subprocess.run(["nvidia-smi", "--query-gpu=memory.used,memory.total,utilization.gpu",
+                                    "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=10)
+                used, total, util = (int(x) for x in r.stdout.strip().splitlines()[0].split(","))
+                rec = dict(t_utc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), gpu_mem_used_mib=used,
+                           gpu_mem_total_mib=total, gpu_util_pct=util)
+            except Exception as e:  # noqa: BLE001 - monitoring must never stop a run
+                rec = dict(t_utc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), unavailable=type(e).__name__)
+            with f.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(rec) + "\n")
+            if "unavailable" in rec or stop.wait(every):
+                return
+    t = threading.Thread(target=loop, daemon=True)
+    t.start()
+    return t
+
+
+def _ollama_ps(model) -> dict:
+    host = getattr(model, "host", None)
+    if not host:
+        return {}
+    try:
+        import urllib.request
+        with urllib.request.urlopen(f"{host}/api/ps", timeout=5) as r:
+            return {m["name"]: dict(size=m.get("size"), size_vram=m.get("size_vram")) for m in json.load(r).get("models", [])}
+    except Exception as e:  # noqa: BLE001
+        return dict(error=type(e).__name__)
+
+
 def execute(cfg: dict, model: Model | None = None, out=None, limit: int | None = None) -> dict:
     cfg_hash = hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest()
     model = model or from_config(cfg["model"])
@@ -139,13 +177,19 @@ def execute(cfg: dict, model: Model | None = None, out=None, limit: int | None =
     seed_base = cfg.get("seed_base", 0)
     already = sum(len(a[3]) for a in arms)
     ckpt.event(out, "resume" if already else "start", code_commit=commit, rows_already_done=already, n_tasks=len(tasks))
+    import threading
+    stop = threading.Event()
+    sampler = _resources(out, stop) if cfg.get("monitor_resources", True) else None
     try:
         _loop(tasks, arms, seed_base, model, domain)
+        warm = _ollama_ps(model)  # loaded model and its VRAM, read while still warm
     except BaseException as e:  # rows written so far stay valid for resume; record why the run stopped
         ckpt.event(out, "stopped", reason=type(e).__name__, detail=str(e)[:300])
         lockfile.unlink(missing_ok=True)
         raise
-    ckpt.event(out, "complete")
+    finally:
+        stop.set()
+    ckpt.event(out, "complete", ollama_ps=warm)
     lockfile.unlink(missing_ok=True)
     result = {}
     for label, spec, raw, _ in arms:

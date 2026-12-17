@@ -41,6 +41,15 @@ def _call(model: Model, ledger: Ledger, role: str, messages, gen: Gen, seed: int
     return c
 
 
+def _verify(domain: Domain, task, c: Candidate) -> Candidate:
+    """Ground-truth-free verification with its CPU/sandbox overhead recorded (c.verify_ms; summed into cost)."""
+    import time
+    t0 = time.perf_counter()
+    c.verified, c.verify_detail = domain.verify(task, c)
+    c.verify_ms = (time.perf_counter() - t0) * 1000
+    return c
+
+
 def _cand_dict(c: Candidate, domain: Domain) -> dict:
     from .safe_math import fmt
     ans = c.answer
@@ -48,7 +57,8 @@ def _cand_dict(c: Candidate, domain: Domain) -> dict:
         ans = fmt(ans) if ans is not None and hasattr(ans, "denominator") else ans
     except Exception:
         pass
-    return dict(worker=c.worker, answer=ans, verified=c.verified, verify_detail=c.verify_detail[:200], note=c.note, text=c.text[-1500:])
+    return dict(worker=c.worker, answer=ans, verified=c.verified, verify_detail=c.verify_detail[:200],
+                verify_ms=getattr(c, "verify_ms", None), note=c.note, text=c.text[-1500:])
 
 
 def _vote(cands: list[Candidate], domain: Domain, weight=None):
@@ -85,6 +95,7 @@ class Strategy:
         except BudgetExceeded as e:  # strategies normally handle this themselves; this is the backstop
             out = Outcome(None, True, f"budget: {e}")
         out.cost, out.events = ledger.summary(), ledger.events
+        out.cost["verify_ms"] = sum(c.get("verify_ms") or 0 for c in out.candidates)
         return out
 
     def _solve(self, task, ledger, worker: str, seed: int, structured: bool, messages=None, gen=None) -> Candidate:
@@ -171,10 +182,11 @@ class IndependentSampling(Strategy):
         if self.params.get("record_verify", False):
             for c in cands:
                 if c.answer is not None:
-                    c.verified, c.verify_detail = self.domain.verify(task, c)
+                    _verify(self.domain, task, c)
         reason = "budget" if exhausted else "all_samples"
         best, top, second = _vote(cands, self.domain)
-        abstain = best is None or (self.params.get("abstain_on_tie", False) and top == second)
+        abstain = (best is None or (self.params.get("abstain_on_tie", False) and top == second)
+                   or top < self.params.get("min_support", 1))  # quorum: too few valid votes for a majority decision
         answer = None if abstain else next(c.answer for c in cands if c.answer is not None and self.domain.key(c.answer) == best)
         return Outcome(answer, abstain, reason, [_cand_dict(c, self.domain) for c in cands],
                        [dict(vote_top=top, vote_second=second, n=len(cands))])
@@ -202,7 +214,7 @@ class APCR(Strategy):
 
     def _check(self, task, c: Candidate) -> Candidate:
         if self.params["verify"] and c.answer is not None:
-            c.verified, c.verify_detail = self.domain.verify(task, c)
+            _verify(self.domain, task, c)
         return c
 
     def _support(self, cands):
@@ -285,16 +297,15 @@ class Escalate(Strategy):
     (`fallback`), or abstain with fallback='abstain'. Without a verifying domain this degenerates to refine + vote.
     """
     name = "escalate"
-    DEFAULTS = dict(refine_rounds=1, parallel_max=6, step=2, parallel_agree=1, accept_converged=False, fallback="plurality")
+    DEFAULTS = dict(refine_rounds=1, parallel_max=6, step=2, parallel_agree=1, accept_converged=False, fallback="plurality",
+                    min_support=1)
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
         self.params = {**self.DEFAULTS, **self.params}
 
     def _verify(self, task, c):
-        if c.answer is not None:
-            c.verified, c.verify_detail = self.domain.verify(task, c)
-        return c
+        return _verify(self.domain, task, c) if c.answer is not None else c
 
     def _run(self, task, ledger):
         p, greedy = self.params, Gen(0.0, self.gen.max_tokens)
@@ -305,6 +316,8 @@ class Escalate(Strategy):
             best, support, _ = _vote(pool, self.domain)
             if best is None and p["fallback"] == "plurality":
                 best, support, _ = _vote(cands, self.domain)
+                if support < p["min_support"]:  # quorum for an unverified majority decision
+                    best = None
             answer = None if best is None else next(c.answer for c in cands if c.answer is not None and self.domain.key(c.answer) == best)
             return Outcome(answer, answer is None, reason, [_cand_dict(c, self.domain) for c in cands], stages)
 
@@ -347,7 +360,31 @@ class Escalate(Strategy):
         return done("parallel_exhausted")
 
 
-REGISTRY = {s.name: s for s in (Direct, SequentialRefine, IndependentSampling, APCR, Escalate)}
+class PAL(Strategy):
+    """Program-aided answering (cf. PAL, Gao et al. 2022), restricted to the math domain's exact step language: the
+    model writes a derivation; the answer is the derivation's exact value, computed by the evaluator, not the model's
+    stated answer. n = 1: one greedy call. n > 1: n samples at the configured temperature, plurality over program
+    answers (with quorum `min_support`). If a derivation does not evaluate, the stated answer is used when
+    `fallback_stated` (recorded per candidate), else that sample has no answer. No verification is used."""
+    name = "pal"
+
+    def _run(self, task, ledger):
+        n = self.params.get("n", 1)
+        gen = Gen(0.0, self.gen.max_tokens) if n == 1 else self.gen
+        args = [(task, ledger, f"w{i}", self.seed * 1000 + i, True, None, gen) for i in range(n)]
+        cands, exhausted = self._parallel(self._solve, args)
+        for c in cands:
+            prog = self.domain.program_answer(c)
+            c.verify_detail = "program" if prog is not None else "stated" if self.params.get("fallback_stated", True) else "none"
+            c.answer = prog if prog is not None else c.answer if self.params.get("fallback_stated", True) else None
+        best, top, _ = _vote(cands, self.domain)
+        abstain = best is None or top < self.params.get("min_support", 1)
+        answer = None if abstain else next(c.answer for c in cands if c.answer is not None and self.domain.key(c.answer) == best)
+        return Outcome(answer, abstain, "budget" if exhausted else "all_samples", [_cand_dict(c, self.domain) for c in cands],
+                       [dict(vote_top=top, n=len(cands))])
+
+
+REGISTRY = {s.name: s for s in (Direct, SequentialRefine, IndependentSampling, APCR, Escalate, PAL)}
 
 
 def build(cfg: dict, model: Model, domain: Domain) -> Strategy:

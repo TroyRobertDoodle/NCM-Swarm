@@ -59,6 +59,72 @@ def configs_per_task(rows: dict) -> dict:
     return out
 
 
+def pal_configs(rows: dict) -> dict:
+    """PAL baseline points (program-aided answering: the answer is the derivation's exact value).
+    pal-greedy: an explicit 'pal' arm if present, else the first (greedy, structured) call of the escalate arm, which
+    is the identical call; pal-sc-k: plurality over program answers of the first k samples of the pool arm."""
+    from .domains.math import derivation_value
+    out = {}
+
+    def prog(c):
+        v = derivation_value(c.get("note") or {})
+        return v if v is not None else (parse_number(c["answer"]) if c["answer"] is not None else None)
+    if "pal" in rows:
+        out["pal-greedy"] = {r["id"]: (r["cost"]["tokens"], r["correct"]) for r in rows["pal"]}
+    elif "escalate" in rows:
+        out["pal-greedy"] = {r["id"]: (_tok(r["events"][:1]), prog(r["candidates"][0]) == parse_number(r["gold"])) for r in rows["escalate"]}
+    pool = next((v for k, v in rows.items() if k.startswith("pool") and k != "pool4v1"), None)
+    if pool:
+        for r in pool:
+            g, answers = parse_number(r["gold"]), [prog(c) for c in r["candidates"]]
+            for k in range(1, len(answers) + 1):
+                out.setdefault(f"pal-sc-k{k}", {})[r["id"]] = (_tok(r["events"][:k]), plurality(answers[:k]) == g)
+    return out
+
+
+def quorum_table(rows, q=2) -> dict:
+    """SC-k with a quorum: abstain unless the plurality answer has >= q votes. Reports the accuracy / incorrect-accept
+    trade-off; quorum variants are not frontier points (abstaining can only lower accuracy)."""
+    out = {}
+    for label, rs in rows.items():
+        if not label.startswith("sc"):
+            continue
+        n = min(len(r["candidates"]) for r in rs)
+        for k in range(1, n + 1):
+            acc = wrong = 0
+            for r in rs:
+                ans = [norm(c["answer"]) for c in r["candidates"][:k]]
+                best = plurality(ans)
+                if best is None or ans.count(best) < q:
+                    continue
+                acc += best == norm(r["gold"])
+                wrong += best != norm(r["gold"])
+            out[f"sc-k{k}@q{q}"] = dict(accuracy=acc / len(rs), incorrect_accepts=wrong, answered=(acc + wrong) / len(rs))
+    return out
+
+
+def accounting(d: Path, rows: dict) -> dict:
+    """Per arm: tokens (prompt, completion), calls, backend compute s, verification overhead, wall p50/p95; GPU memory."""
+    from .run import pct
+    out = {}
+    for k, rs in rows.items():
+        n = len(rs)
+        wall = [r["cost"]["wall_ms"] for r in rs]
+        out[k] = dict(mean_prompt_tokens=sum(r["cost"]["prompt_tokens"] for r in rs) / n,
+                      mean_completion_tokens=sum(r["cost"]["completion_tokens"] for r in rs) / n,
+                      mean_calls=sum(r["cost"]["calls"] for r in rs) / n, mean_model_s=sum(r["cost"]["model_ms"] for r in rs) / n / 1000,
+                      mean_verify_ms=sum(r["cost"].get("verify_ms") or sum(c.get("verify_ms") or 0 for c in r["candidates"]) for r in rs) / n,
+                      p50_wall_s=pct(wall, 50) / 1000, p95_wall_s=pct(wall, 95) / 1000,
+                      truncated_calls=sum(e["completion_tokens"] >= 2047 for r in rs for e in r["events"]))
+    res = d / "resources.jsonl"
+    if res.exists():
+        recs = [json.loads(l) for l in res.read_text("utf-8").splitlines() if l.strip()]
+        mem = [x["gpu_mem_used_mib"] for x in recs if "gpu_mem_used_mib" in x]
+        out["_gpu"] = dict(samples=len(mem), max_mem_used_mib=max(mem) if mem else None,
+                           mean_util_pct=sum(x["gpu_util_pct"] for x in recs if "gpu_util_pct" in x) / len(mem) if mem else None)
+    return out
+
+
 def envelope(points):
     """Upper concave envelope through (0, 0) of (tokens, acc) points; returns f(t) = best mixed accuracy at mean cost <= t."""
     pts = sorted({(0.0, 0.0), *points})
@@ -109,7 +175,9 @@ def strata(rows_by_id: dict) -> dict:
 
 # ---------- verifier policies on the pool ----------
 
-POLICIES = {"v2-strict": dict(max_asserted=0), "v2-asserted<=1": dict(max_asserted=1), "v2-asserted<=2": dict(max_asserted=2),
+POLICIES = {"v2.0-strict(no-dependence)": dict(max_asserted=0, require_dependence=False),
+            "v2-used>=0.5": dict(max_asserted=0, min_used_fraction=0.5),
+            "v2-strict": dict(max_asserted=0), "v2-asserted<=1": dict(max_asserted=1), "v2-asserted<=2": dict(max_asserted=2),
             "v2-any-asserted": dict(max_asserted=10 ** 6)}
 
 
@@ -243,7 +311,7 @@ def report(d: Path) -> dict:
     from .run import load_tasks
     prompts = {t.id: t.prompt for t in load_tasks(cfg["tasks"])}
     base_rows = {k: v for k, v in rows.items() if k == "direct" or k.startswith("refine") or k.startswith("sc")}
-    base = configs_per_task(base_rows)
+    base = {**configs_per_task(base_rows), **pal_configs(rows)}
     by_id = {r["id"]: r for r in rows[next(iter(rows))]}
     recorded = {}  # verification as recorded live (any pool arm, e.g. a v1-format pool): candidate coverage / precision
     for k, v in rows.items():
@@ -298,6 +366,8 @@ def report(d: Path) -> dict:
                 qb[f"{k}@{lim}"] = {cfg_: dict(mean_tokens=sum(v[i][0] for i in common) / len(common),
                                                accuracy=sum(v[i][1] for i in common) / len(common)) for cfg_, v in c.items()}
     out["token_limit_sim"] = qb
+    out["quorum"] = quorum_table(rows)
+    out["accounting"] = accounting(d, rows)
     return out
 
 

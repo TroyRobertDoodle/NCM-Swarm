@@ -62,5 +62,9 @@ class Domain:
         """Ground-truth-free check (no gold). Return (None, reason) when no check is possible."""
         return None, "no verifier"
 
+    def program_answer(self, cand: Candidate):
+        """Answer computed by executing the candidate's own program/derivation (program-aided answering), or None."""
+        return None
+
     def score(self, task: Task, answer) -> bool:
         raise NotImplementedError

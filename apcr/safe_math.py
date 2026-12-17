@@ -89,7 +89,11 @@ def evaluate(expr: str, env: dict | None = None) -> Fraction:
                 if a == 0 and b < 0: raise UnsafeExpression("division by zero")
                 return _check(a ** int(b))
         if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in FUNCS and not n.keywords and len(n.args) <= 8:
-            return _check(FUNCS[n.func.id](*[ev(a) for a in n.args]))
+            args = [ev(a) for a in n.args]
+            try:
+                return _check(FUNCS[n.func.id](*args))
+            except (TypeError, ValueError, ZeroDivisionError, OverflowError) as e:  # wrong arity, comb(-1, 2), pow(2, 3, 0) ...
+                raise UnsafeExpression(f"{n.func.id}: {e}") from None
         raise UnsafeExpression(f"disallowed syntax: {type(n).__name__}")
 
     return ev(tree)
