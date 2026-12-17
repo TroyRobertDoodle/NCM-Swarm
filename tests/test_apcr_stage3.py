@@ -134,5 +134,26 @@ class RecordedVerification(unittest.TestCase):
         self.assertEqual([c["verified"] for c in o.candidates], [False, False, True])
 
 
+class FrontierTests(unittest.TestCase):
+    def test_envelope(self):
+        from apcr.stage3_analysis import envelope
+        f, hull = envelope([(100, 0.5), (150, 0.6), (200, 0.9), (300, 0.8)])
+        self.assertNotIn((150, 0.6), hull)  # under the chord 100-200: dominated by mixing
+        self.assertAlmostEqual(f(150)[0], 0.7)
+        self.assertAlmostEqual(f(50)[0], 0.25)  # mix of 'answer nothing' (0, 0) and (100, 0.5)
+        self.assertEqual(f(400)[0], 0.9)  # flat beyond the best point; never extrapolated upward
+
+    def test_truncation_sim_and_refine_prefix(self):
+        from apcr.stage3_analysis import configs_per_task, truncate_sim
+        ev = lambda c: dict(prompt_tokens=10, completion_tokens=c)  # noqa: E731
+        sc = dict(id="a", gold="5", candidates=[dict(answer="5"), dict(answer="5"), dict(answer="7")], events=[ev(100), ev(1000), ev(50)])
+        c = configs_per_task({"sc3": truncate_sim([sc], 900)})
+        self.assertEqual(c["sc-k2"]["a"], (20 + 100 + 900, True))  # second call truncated: no answer, 900 tokens
+        self.assertEqual(c["sc-k3"]["a"], (20 + 100 + 900 + 10 + 50, True))  # 5 vs 7, a 1-1 tie: earliest answer (5) wins
+        ref = dict(id="a", gold="5", candidates=[dict(answer="7"), dict(answer=None), dict(answer="5")], events=[ev(1), ev(1), ev(1)])
+        c = configs_per_task({"refine2": [ref]})
+        self.assertEqual([c[f"refine-r{k}"]["a"][1] for k in range(3)], [False, False, True])
+
+
 if __name__ == "__main__":
     unittest.main()
