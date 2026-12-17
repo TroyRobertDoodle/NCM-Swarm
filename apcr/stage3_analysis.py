@@ -177,6 +177,42 @@ def replay_controller(pool_rows, prompts, policy, agree=1, repair=False):
     return res
 
 
+def replay_escalate(esc_rows, pool_by_id, prompts, policy, repair=False, agree=1, use_refine=True):
+    """Escalation under another verifier policy, replayed from stored calls. Exact when the policy accepts everything the
+    live (strict) policy accepted, because then every call the replay needs was made live or in the pool: stage 1 and
+    the refine round come from the escalate row; parallel sample i is pool sample i (same prompt, seed and temperature;
+    `determinism` reports how often the live parallel answers equal the pool's). Returns {id: dict(tokens, correct, stop)}."""
+    res, same, compared = {}, 0, 0
+    for r in esc_rows:
+        g, cands, ev = parse_number(r["gold"]), r["candidates"], r["events"]
+        pool = pool_by_id[r["id"]]
+        live_par = [c for c in cands if c["worker"].startswith("p")]
+        for a, b in zip(live_par, pool["candidates"]):
+            compared += 1
+            same += a["answer"] == b["answer"]
+        seq = [(cands[0], ev[0])]
+        if use_refine and len(cands) > 1 and cands[1]["worker"] == "refine1":
+            seq.append((cands[1], ev[1]))
+        seq += [(c, e) for c, e in zip(pool["candidates"], pool["events"])]
+        seen, ver, tok, stop = [], [], 0, "parallel_exhausted"
+        for k, (c, e) in enumerate(seq):
+            a, v = reverify(prompts[r["id"]], c, policy, repair)
+            tok += e["prompt_tokens"] + e["completion_tokens"]
+            seen.append(a)
+            if v:
+                ver.append(a)
+            stage = "direct" if k == 0 else "refine" if (use_refine and k == 1 and len(seq) > len(pool["candidates"]) + 1) else "parallel"
+            need = 1 if stage != "parallel" else agree
+            if ver and max(ver.count(x) for x in ver) >= need:
+                stop = f"{stage}_verified"
+                break
+            if k - (len(seq) - len(pool["candidates"])) + 1 >= 6:  # parallel_max = 6, as live
+                break
+        ans = plurality(ver) if ver else plurality(seen)
+        res[r["id"]] = dict(tokens=tok, correct=ans is not None and ans == g, stop=stop)
+    return res, dict(compared=compared, identical_answers=same)
+
+
 def risk_coverage(replay: dict) -> dict:
     """Q-C: verification as a selective stop signal. Accepting only verified decisions gives (coverage, selective accuracy)."""
     v = [x for x in replay.values() if x["how"] == "verified"]
@@ -209,7 +245,15 @@ def report(d: Path) -> dict:
     base_rows = {k: v for k, v in rows.items() if k == "direct" or k.startswith("refine") or k.startswith("sc")}
     base = configs_per_task(base_rows)
     by_id = {r["id"]: r for r in rows[next(iter(rows))]}
-    out = dict(n=len(common), baseline_points={k: dict(mean_tokens=sum(v[i][0] for i in common) / len(common),
+    recorded = {}  # verification as recorded live (any pool arm, e.g. a v1-format pool): candidate coverage / precision
+    for k, v in rows.items():
+        cs = [(c, parse_number(r["gold"])) for r in v for c in r["candidates"] if c["answer"] is not None and c.get("verified") is not None]
+        if k.startswith("pool") and cs:
+            ver = [(c, g) for c, g in cs if c["verified"]]
+            ok = sum(parse_number(c["answer"]) == g for c, g in ver)
+            recorded[k] = dict(candidates_with_answer=len(cs), verified=len(ver), coverage=len(ver) / len(cs),
+                               precision=ok / len(ver) if ver else None, false_accepts=len(ver) - ok)
+    out = dict(n=len(common), recorded_verification=recorded, baseline_points={k: dict(mean_tokens=sum(v[i][0] for i in common) / len(common),
                                                         accuracy=sum(v[i][1] for i in common) / len(common)) for k, v in base.items()})
     _, hull = envelope([(p["mean_tokens"], p["accuracy"]) for p in out["baseline_points"].values()])
     out["frontier_hull"] = hull
@@ -224,6 +268,15 @@ def report(d: Path) -> dict:
                     lab = f"replay[{name},agree={agree}{',repair' if rep else ''}]"
                     arms[lab] = {i: (x["tokens"], x["correct"]) for i, x in rp.items()}
                     out.setdefault("risk_coverage", {})[lab] = risk_coverage(rp)
+    if pool and "escalate" in rows:
+        pool_by_id = {r["id"]: r for r in pool}
+        for name in ("v2-strict", "v2-asserted<=1", "v2-any-asserted"):
+            for rep in (False, True):
+                for use_refine in (True, False):
+                    rp, det = replay_escalate(rows["escalate"], pool_by_id, prompts, POLICIES[name], rep, 1, use_refine)
+                    lab = f"esc-replay[{name}{',repair' if rep else ''}{'' if use_refine else ',no-refine'}]"
+                    arms[lab] = {i: (x["tokens"], x["correct"]) for i, x in rp.items()}
+        out["escalate_determinism"] = det  # live parallel answers vs pool answers with the same seeds
     out["vs_frontier"] = {}
     for k, a in arms.items():
         out["vs_frontier"][k] = {**frontier_delta(a, base, common), **bootstrap(a, base, common)}
