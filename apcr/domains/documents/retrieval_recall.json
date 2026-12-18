@@ -1,0 +1,653 @@
+{
+ "pilot": {
+  "seeds": [
+   9101,
+   9102,
+   9103,
+   9104,
+   9105
+  ],
+  "specs": [
+   {
+    "words": 2000,
+    "n_docs": 1,
+    "count": 2
+   },
+   {
+    "words": 2000,
+    "n_docs": 3,
+    "count": 2
+   },
+   {
+    "words": 8000,
+    "n_docs": 1,
+    "count": 2
+   }
+  ],
+  "per_type": 1,
+  "top_k": null,
+  "note": "gold-evidence recall of the context only (no model); unanswerable questions have no evidence and are excluded",
+  "budgets": {
+   "1500": {
+    "full_fits": "0/30 documents",
+    "methods": {
+     "bm25": {
+      "aggregation": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 1239
+      },
+      "all": {
+       "n": 150,
+       "recall": 0.9,
+       "complete": 0.8,
+       "mean_tokens": 375
+      },
+      "contradiction": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 380
+      },
+      "multi_hop": {
+       "n": 30,
+       "recall": 0.5,
+       "complete": 0.0,
+       "mean_tokens": 79
+      },
+      "single_hop": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 76
+      },
+      "temporal": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 99
+      }
+     },
+     "twohop": {
+      "aggregation": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 1240
+      },
+      "all": {
+       "n": 150,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 394
+      },
+      "contradiction": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 385
+      },
+      "multi_hop": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 155
+      },
+      "single_hop": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 76
+      },
+      "temporal": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 115
+      }
+     }
+    }
+   },
+   "5500": {
+    "full_fits": "20/30 documents",
+    "methods": {
+     "bm25": {
+      "aggregation": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 2222
+      },
+      "all": {
+       "n": 150,
+       "recall": 0.9,
+       "complete": 0.8,
+       "mean_tokens": 571
+      },
+      "contradiction": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 380
+      },
+      "multi_hop": {
+       "n": 30,
+       "recall": 0.5,
+       "complete": 0.0,
+       "mean_tokens": 79
+      },
+      "single_hop": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 76
+      },
+      "temporal": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 99
+      }
+     },
+     "full": {
+      "aggregation": {
+       "n": 20,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 3757
+      },
+      "all": {
+       "n": 100,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 3757
+      },
+      "contradiction": {
+       "n": 20,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 3757
+      },
+      "multi_hop": {
+       "n": 20,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 3757
+      },
+      "single_hop": {
+       "n": 20,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 3757
+      },
+      "temporal": {
+       "n": 20,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 3757
+      }
+     },
+     "twohop": {
+      "aggregation": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 2225
+      },
+      "all": {
+       "n": 150,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 591
+      },
+      "contradiction": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 385
+      },
+      "multi_hop": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 155
+      },
+      "single_hop": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 76
+      },
+      "temporal": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 115
+      }
+     }
+    }
+   }
+  }
+ },
+ "pilot_top3": {
+  "seeds": [
+   9101,
+   9102,
+   9103,
+   9104,
+   9105
+  ],
+  "specs": [
+   {
+    "words": 2000,
+    "n_docs": 1,
+    "count": 2
+   },
+   {
+    "words": 2000,
+    "n_docs": 3,
+    "count": 2
+   },
+   {
+    "words": 8000,
+    "n_docs": 1,
+    "count": 2
+   }
+  ],
+  "per_type": 1,
+  "top_k": 3,
+  "note": "gold-evidence recall of the context only (no model); unanswerable questions have no evidence and are excluded",
+  "budgets": {
+   "1500": {
+    "full_fits": "0/30 documents",
+    "methods": {
+     "bm25": {
+      "aggregation": {
+       "n": 30,
+       "recall": 0.917,
+       "complete": 0.667,
+       "mean_tokens": 93
+      },
+      "all": {
+       "n": 150,
+       "recall": 0.883,
+       "complete": 0.733,
+       "mean_tokens": 78
+      },
+      "contradiction": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 85
+      },
+      "multi_hop": {
+       "n": 30,
+       "recall": 0.5,
+       "complete": 0.0,
+       "mean_tokens": 73
+      },
+      "single_hop": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 66
+      },
+      "temporal": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 75
+      }
+     },
+     "twohop": {
+      "aggregation": {
+       "n": 30,
+       "recall": 0.917,
+       "complete": 0.667,
+       "mean_tokens": 93
+      },
+      "all": {
+       "n": 150,
+       "recall": 0.983,
+       "complete": 0.933,
+       "mean_tokens": 101
+      },
+      "contradiction": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 100
+      },
+      "multi_hop": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 149
+      },
+      "single_hop": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 76
+      },
+      "temporal": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 88
+      }
+     }
+    }
+   },
+   "5500": {
+    "full_fits": "20/30 documents",
+    "methods": {
+     "bm25": {
+      "aggregation": {
+       "n": 30,
+       "recall": 0.917,
+       "complete": 0.667,
+       "mean_tokens": 93
+      },
+      "all": {
+       "n": 150,
+       "recall": 0.883,
+       "complete": 0.733,
+       "mean_tokens": 78
+      },
+      "contradiction": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 85
+      },
+      "multi_hop": {
+       "n": 30,
+       "recall": 0.5,
+       "complete": 0.0,
+       "mean_tokens": 73
+      },
+      "single_hop": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 66
+      },
+      "temporal": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 75
+      }
+     },
+     "full": {
+      "aggregation": {
+       "n": 20,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 3757
+      },
+      "all": {
+       "n": 100,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 3757
+      },
+      "contradiction": {
+       "n": 20,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 3757
+      },
+      "multi_hop": {
+       "n": 20,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 3757
+      },
+      "single_hop": {
+       "n": 20,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 3757
+      },
+      "temporal": {
+       "n": 20,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 3757
+      }
+     },
+     "twohop": {
+      "aggregation": {
+       "n": 30,
+       "recall": 0.917,
+       "complete": 0.667,
+       "mean_tokens": 93
+      },
+      "all": {
+       "n": 150,
+       "recall": 0.983,
+       "complete": 0.933,
+       "mean_tokens": 101
+      },
+      "contradiction": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 100
+      },
+      "multi_hop": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 149
+      },
+      "single_hop": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 76
+      },
+      "temporal": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 88
+      }
+     }
+    }
+   }
+  }
+ },
+ "stress_32k": {
+  "seeds": [
+   9101,
+   9102,
+   9103,
+   9104,
+   9105
+  ],
+  "specs": [
+   {
+    "words": 32000,
+    "n_docs": 1,
+    "count": 1
+   },
+   {
+    "words": 32000,
+    "n_docs": 3,
+    "count": 1
+   }
+  ],
+  "per_type": 3,
+  "top_k": null,
+  "note": "gold-evidence recall of the context only (no model); unanswerable questions have no evidence and are excluded",
+  "budgets": {
+   "1500": {
+    "full_fits": "0/10 documents",
+    "methods": {
+     "bm25": {
+      "aggregation": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 1444
+      },
+      "all": {
+       "n": 150,
+       "recall": 0.9,
+       "complete": 0.8,
+       "mean_tokens": 773
+      },
+      "contradiction": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 1441
+      },
+      "multi_hop": {
+       "n": 30,
+       "recall": 0.5,
+       "complete": 0.0,
+       "mean_tokens": 314
+      },
+      "single_hop": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 211
+      },
+      "temporal": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 452
+      }
+     },
+     "twohop": {
+      "aggregation": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 1443
+      },
+      "all": {
+       "n": 150,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 815
+      },
+      "contradiction": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 1441
+      },
+      "multi_hop": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 482
+      },
+      "single_hop": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 211
+      },
+      "temporal": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 498
+      }
+     }
+    }
+   },
+   "5500": {
+    "full_fits": "0/10 documents",
+    "methods": {
+     "bm25": {
+      "aggregation": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 5348
+      },
+      "all": {
+       "n": 150,
+       "recall": 0.9,
+       "complete": 0.8,
+       "mean_tokens": 1924
+      },
+      "contradiction": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 2716
+      },
+      "multi_hop": {
+       "n": 30,
+       "recall": 0.5,
+       "complete": 0.0,
+       "mean_tokens": 531
+      },
+      "single_hop": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 211
+      },
+      "temporal": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 814
+      }
+     },
+     "twohop": {
+      "aggregation": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 5347
+      },
+      "all": {
+       "n": 150,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 1974
+      },
+      "contradiction": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 2720
+      },
+      "multi_hop": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 720
+      },
+      "single_hop": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 211
+      },
+      "temporal": {
+       "n": 30,
+       "recall": 1.0,
+       "complete": 1.0,
+       "mean_tokens": 872
+      }
+     }
+    }
+   }
+  }
+ },
+ "seconds": 5.0
+}

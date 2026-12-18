@@ -1,0 +1,12 @@
+{
+ "name": "math-dev-3b-v1pool-qwen8b",
+ "purpose": "EXPLORATORY (stage 3, Q-A): a 4-sample pool in the v1 'check expression' format with the literal-number verifier recorded, on the same 138 dev problems as math-dev-3, for a candidate-level comparison of v1 and v2 verification (coverage, precision, false acceptance). Not confirmatory.",
+ "model": {"backend": "ollama", "name": "qwen-local", "think": false, "num_ctx": 4096},
+ "domain": "math",
+ "domain_options": {"verifier": "literal"},
+ "tasks": {"source": "jsonl", "path": "~/research-data/apcr-math/sets/dev_all.jsonl"},
+ "seed_base": 3000,
+ "arms": [
+  {"label": "pool4v1", "strategy": "independent_sampling", "n": 4, "structured": true, "record_verify": true, "gen": {"temperature": 0.7, "max_tokens": 2048}}
+ ]
+}

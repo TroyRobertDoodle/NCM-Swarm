@@ -1,0 +1,16 @@
+{
+ "name": "math-dev-3-qwen8b",
+ "purpose": "EXPLORATORY development run (stage 3). Provenance verifier v2, adaptive escalation, refinement and self-consistency cost curves, 2048-token limit (900-token behaviour is simulated offline for single-call arms). 90 benchmark dev problems (GSM8K-Platinum strata by solution steps, MATH numeric subset by level) + the 48 generated pilot problems. Not confirmatory; the confirmatory pool is untouched.",
+ "model": {"backend": "ollama", "name": "qwen-local", "think": false, "num_ctx": 4096},
+ "domain": "math",
+ "domain_options": {"verifier": "provenance", "max_asserted": 0},
+ "tasks": {"source": "jsonl", "path": "~/research-data/apcr-math/sets/dev_all.jsonl"},
+ "seed_base": 3000,
+ "arms": [
+  {"label": "direct", "strategy": "direct", "gen": {"temperature": 0.0, "max_tokens": 2048}},
+  {"label": "refine4", "strategy": "sequential_refine", "rounds": 4, "gen": {"temperature": 0.0, "max_tokens": 2048}},
+  {"label": "sc8", "strategy": "independent_sampling", "n": 8, "gen": {"temperature": 0.7, "max_tokens": 2048}},
+  {"label": "pool8", "strategy": "independent_sampling", "n": 8, "structured": true, "record_verify": true, "gen": {"temperature": 0.7, "max_tokens": 2048}},
+  {"label": "escalate", "strategy": "escalate", "refine_rounds": 1, "parallel_max": 6, "step": 2, "parallel_agree": 1, "gen": {"temperature": 0.7, "max_tokens": 2048}}
+ ]
+}
