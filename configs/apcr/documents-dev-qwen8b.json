@@ -1,0 +1,89 @@
+{
+ "name": "documents-dev-qwen8b",
+ "purpose": "EXPLORATORY development run: exercise the stratified generator (single-hop, two-hop, multi-evidence, unanswerable; distractor density 1 vs 3) and the provenance verifier, and measure the verifier per stratum offline (verifier_eval.py). Not confirmatory; no claim may rest on it. Escalation uses a quorum of 2 for unverified majority decisions.",
+ "model": {
+  "backend": "ollama",
+  "name": "qwen-local",
+  "think": false,
+  "num_ctx": 8192
+ },
+ "domain": "documents",
+ "domain_options": {
+  "verification": "provenance",
+  "abstention_verified": false
+ },
+ "tasks": {
+  "source": "documents",
+  "seed": 9201,
+  "per_type": 1,
+  "context": "auto-twohop",
+  "token_budget": 5500,
+  "documents": [
+   {
+    "words": 2000,
+    "n_docs": 1,
+    "count": 2
+   },
+   {
+    "words": 2000,
+    "n_docs": 1,
+    "count": 2,
+    "distractors": 3
+   },
+   {
+    "words": 2000,
+    "n_docs": 3,
+    "count": 2
+   },
+   {
+    "words": 8000,
+    "n_docs": 1,
+    "count": 2
+   }
+  ]
+ },
+ "seed_base": 2000,
+ "arms": [
+  {
+   "label": "direct",
+   "strategy": "direct",
+   "gen": {
+    "temperature": 0.0,
+    "max_tokens": 800
+   }
+  },
+  {
+   "label": "refine3",
+   "strategy": "sequential_refine",
+   "rounds": 3,
+   "gen": {
+    "temperature": 0.0,
+    "max_tokens": 800
+   }
+  },
+  {
+   "label": "sc8",
+   "strategy": "independent_sampling",
+   "n": 8,
+   "gen": {
+    "temperature": 0.7,
+    "max_tokens": 800
+   },
+   "concurrency": 1
+  },
+  {
+   "label": "escalate",
+   "strategy": "escalate",
+   "gen": {
+    "temperature": 0.7,
+    "max_tokens": 800
+   },
+   "concurrency": 1,
+   "refine_rounds": 1,
+   "parallel_max": 6,
+   "step": 2,
+   "parallel_agree": 1,
+   "min_support": 2
+  }
+ ]
+}
